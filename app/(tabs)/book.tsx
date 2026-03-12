@@ -21,7 +21,7 @@ export default function BookScreen() {
   const router = useRouter();
   const colors = useColors();
   const { user, isAuthenticated } = useAuthStore();
-  const { slots, createBooking } = useAppDataStore();
+  const { slots, bookings, createBooking } = useAppDataStore();
   const { showToast } = useToast();
 
   const [step, setStep] = useState<'date' | 'slot' | 'form' | 'success'>('date');
@@ -88,6 +88,40 @@ export default function BookScreen() {
       return;
     }
     if (!selectedSlot || !validateForm()) return;
+
+    // Double-booking guard: check if user already has an active booking for this slot
+    const existingBooking = bookings.find(
+      b => b.slotId === selectedSlot.id && (b.status === 'pending' || b.status === 'approved')
+    );
+    if (existingBooking) {
+      showToast('This time slot has already been booked.', 'error');
+      return;
+    }
+
+    // Check if user already has a pending/approved booking on the same date
+    const sameDate = bookings.find(b => {
+      if (b.userId !== user.id) return false;
+      if (b.status !== 'pending' && b.status !== 'approved') return false;
+      const bSlot = slots.find(s => s.id === b.slotId);
+      return bSlot?.date === selectedSlot.date;
+    });
+    if (sameDate) {
+      Alert.alert(
+        'Already Booked',
+        'You already have an active booking on this date. Would you like to proceed anyway?',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Proceed', onPress: () => submitBooking() },
+        ]
+      );
+      return;
+    }
+
+    submitBooking();
+  };
+
+  const submitBooking = async () => {
+    if (!selectedSlot || !user) return;
     setLoading(true);
     try {
       createBooking({

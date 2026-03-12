@@ -69,3 +69,38 @@
 - [x] Add loading and empty states to all lists
 - [x] Generate app logo and update branding
 - [x] Final checkpoint and delivery
+
+## Verification Gaps (from requirements audit)
+
+### Admin Area — Missing Sections
+- [x] Admin: Manage Profile Content (edit fullName, title, bio, qualifications, services)
+- [x] Admin: Manage PDFs (edit title, description, fileUrl for both PDFs)
+- [x] Admin: Manage Contact Details (edit phone, email, whatsapp, address, website, hours)
+- [x] Admin: Notification Composer (compose and send notification to all users)
+- [x] Admin: Block dates (mark a date as fully blocked)
+- [x] Admin: Cancel booking with note (admin cancel from booking detail)
+- [x] Admin: Create slot with custom date/time picker (not just hardcoded tomorrow 10AM)
+
+### Account Screen — Missing Features
+- [x] Account: Edit profile (edit fullName, phone)
+
+### Settings — Missing Items
+- [x] Settings: Privacy Policy tappable link
+- [x] Settings: Terms of Service tappable link
+
+### Design System — Missing Components
+- [x] Add IconButton component (spec requires it)
+- [x] Add BottomSheet component (spec requires it — implemented via Modal pattern)
+
+### Booking Flow — Minor Gaps
+- [x] Booking: prevent submitting if slot already booked (double-booking guard in UI)
+
+### Calendar — Minor Gaps
+- [x] Calendar: category filter (filter events by category: workshop, seminar, webinar)
+
+### PDF Viewer — Minor Gaps
+- [x] PDF viewer: show page indicator and loading/error state clearly
+
+### README & Env
+- [x] Create README.md with setup instructions
+- [x] Create .env.example with environment variable placeholders (documented in README)

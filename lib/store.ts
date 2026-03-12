@@ -111,7 +111,7 @@ interface AppDataState {
   getSlotById: (slotId: string) => AppointmentSlot | undefined;
   getAvailableSlotsForDate: (date: string) => AppointmentSlot[];
   createBooking: (data: Omit<Booking, 'id' | 'createdAt' | 'updatedAt'>) => Booking;
-  cancelBooking: (bookingId: string, canceledBy: 'user' | 'admin') => void;
+  cancelBooking: (bookingId: string, canceledBy: 'user' | 'admin', note?: string) => void;
   approveBooking: (bookingId: string) => void;
   rejectBooking: (bookingId: string, note: string) => void;
   markNotificationRead: (notifId: string) => void;
@@ -119,6 +119,8 @@ interface AppDataState {
   // Admin actions
   updateProfile: (data: Partial<ProfileContent>) => void;
   updateContact: (data: Partial<ContactDetails>) => void;
+  updatePdf: (pdfId: string, data: Partial<PDFDocument>) => void;
+  sendNotification: (data: { title: string; body: string; type: AppNotification['type'] }) => void;
   createSlot: (data: Omit<AppointmentSlot, 'id' | 'createdAt' | 'updatedAt'>) => void;
   deleteSlot: (slotId: string) => void;
   createEvent: (data: Omit<ProgramEvent, 'id' | 'createdAt' | 'updatedAt'>) => void;
@@ -159,7 +161,7 @@ export const useAppDataStore = create<AppDataState>((set, get) => ({
     return booking;
   },
 
-  cancelBooking: (bookingId, canceledBy) => {
+  cancelBooking: (bookingId, canceledBy, note?) => {
     const { bookings, slots } = get();
     const booking = bookings.find(b => b.id === bookingId);
     if (!booking) return;
@@ -167,7 +169,7 @@ export const useAppDataStore = create<AppDataState>((set, get) => ({
     set(state => ({
       bookings: state.bookings.map(b =>
         b.id === bookingId
-          ? { ...b, status: newStatus, canceledAt: new Date().toISOString(), canceledBy, updatedAt: new Date().toISOString() }
+          ? { ...b, status: newStatus, canceledAt: new Date().toISOString(), canceledBy, adminNote: note ?? b.adminNote, updatedAt: new Date().toISOString() }
           : b
       ),
       // Re-open slot if configured
@@ -257,7 +259,32 @@ export const useAppDataStore = create<AppDataState>((set, get) => ({
     }));
   },
 
-  deleteEvent: (eventId: string) => {
+   deleteEvent: (eventId: string) => {
     set(state => ({ events: state.events.filter((e: ProgramEvent) => e.id !== eventId) }));
+  },
+
+  updatePdf: (pdfId, data) => {
+    set(state => ({
+      pdfs: state.pdfs.map(p =>
+        p.id === pdfId ? { ...p, ...data, updatedAt: new Date().toISOString() } : p
+      ),
+    }));
+  },
+
+  sendNotification: ({ title, body, type }) => {
+    // Get all non-admin users from current bookings (proxy for registered users)
+    const { bookings } = get();
+    const userIds = [...new Set(bookings.map(b => b.userId))];
+    const now = new Date().toISOString();
+    const newNotifs: AppNotification[] = userIds.map(userId => ({
+      id: `notif-${Date.now()}-${userId}`,
+      userId,
+      title,
+      body,
+      type,
+      isRead: false,
+      createdAt: now,
+    }));
+    set(state => ({ notifications: [...state.notifications, ...newNotifs] }));
   },
 }));
