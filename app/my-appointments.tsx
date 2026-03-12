@@ -2,10 +2,9 @@ import React, { useState, useMemo } from 'react';
 import { View, Text, Pressable, FlatList, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ScreenContainer } from '@/components/screen-container';
-import { PageHeader } from '@/components/ui/page-header';
 import { BookingCard } from '@/components/ui/booking-card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Button } from '@/components/ui/button';
+import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useColors } from '@/hooks/use-colors';
 import { useAuthStore, useAppDataStore } from '@/lib/store';
 import type { BookingStatus } from '@/types';
@@ -15,38 +14,53 @@ type Tab = 'upcoming' | 'pending' | 'past' | 'canceled';
 
 const TABS: Array<{ key: Tab; label: string }> = [
   { key: 'upcoming', label: 'Upcoming' },
-  { key: 'pending', label: 'Pending' },
-  { key: 'past', label: 'Past' },
+  { key: 'pending',  label: 'Pending' },
+  { key: 'past',     label: 'Past' },
   { key: 'canceled', label: 'Canceled' },
 ];
 
 const CANCELED_STATUSES: BookingStatus[] = ['cancelled_by_user', 'cancelled_by_admin', 'rejected'];
 
+const EMPTY_MESSAGES: Record<Tab, { title: string; description: string }> = {
+  upcoming: { title: 'No upcoming appointments', description: 'Your approved upcoming appointments will appear here.' },
+  pending:  { title: 'No pending requests',       description: 'Appointment requests awaiting approval will appear here.' },
+  past:     { title: 'No past appointments',      description: 'Your completed appointments will appear here.' },
+  canceled: { title: 'No canceled appointments',  description: 'Canceled or rejected appointments will appear here.' },
+};
+
 export default function MyAppointmentsScreen() {
   const router = useRouter();
   const colors = useColors();
   const { user } = useAuthStore();
-  const { bookings, slots, getBookingsForUser } = useAppDataStore();
+  const { slots, getBookingsForUser } = useAppDataStore();
   const [activeTab, setActiveTab] = useState<Tab>('upcoming');
 
   const userBookings = user ? getBookingsForUser(user.id) : [];
   const today = dayjs().format('YYYY-MM-DD');
+
+  const tabCounts = useMemo(() => {
+    const counts: Record<Tab, number> = { upcoming: 0, pending: 0, past: 0, canceled: 0 };
+    userBookings.forEach(b => {
+      const slot = slots.find(s => s.id === b.slotId);
+      const slotDate = slot?.date ?? '';
+      if (b.status === 'approved' && slotDate >= today) counts.upcoming++;
+      else if (b.status === 'pending') counts.pending++;
+      else if (b.status === 'completed' || (b.status === 'approved' && slotDate < today)) counts.past++;
+      else if (CANCELED_STATUSES.includes(b.status)) counts.canceled++;
+    });
+    return counts;
+  }, [userBookings, slots, today]);
 
   const filteredBookings = useMemo(() => {
     return userBookings.filter(b => {
       const slot = slots.find(s => s.id === b.slotId);
       const slotDate = slot?.date ?? '';
       switch (activeTab) {
-        case 'upcoming':
-          return b.status === 'approved' && slotDate >= today;
-        case 'pending':
-          return b.status === 'pending';
-        case 'past':
-          return b.status === 'completed' || (b.status === 'approved' && slotDate < today);
-        case 'canceled':
-          return CANCELED_STATUSES.includes(b.status);
-        default:
-          return false;
+        case 'upcoming': return b.status === 'approved' && slotDate >= today;
+        case 'pending':  return b.status === 'pending';
+        case 'past':     return b.status === 'completed' || (b.status === 'approved' && slotDate < today);
+        case 'canceled': return CANCELED_STATUSES.includes(b.status);
+        default: return false;
       }
     }).sort((a, b) => {
       const slotA = slots.find(s => s.id === a.slotId);
@@ -55,45 +69,64 @@ export default function MyAppointmentsScreen() {
     });
   }, [userBookings, activeTab, slots, today]);
 
-  const emptyMessages: Record<Tab, { title: string; description: string }> = {
-    upcoming: { title: 'No upcoming appointments', description: 'Your approved upcoming appointments will appear here.' },
-    pending: { title: 'No pending requests', description: 'Appointment requests awaiting approval will appear here.' },
-    past: { title: 'No past appointments', description: 'Your completed appointments will appear here.' },
-    canceled: { title: 'No canceled appointments', description: 'Canceled or rejected appointments will appear here.' },
-  };
-
   return (
     <ScreenContainer>
-      <PageHeader title="My Appointments" showBack />
+      {/* ── Header ── */}
+      <View style={styles.header}>
+        <Pressable
+          onPress={() => router.back()}
+          style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.6 }]}
+        >
+          <IconSymbol name="chevron.left" size={16} color={colors.primary} />
+          <Text style={[styles.backText, { color: colors.primary }]}>Back</Text>
+        </Pressable>
+      </View>
 
-      {/* Tabs */}
+      <View style={styles.pageHead}>
+        <Text style={[styles.pageTitle, { color: colors.foreground }]}>My Appointments</Text>
+      </View>
+
+      <View style={[styles.divider, { backgroundColor: colors.border }]} />
+
+      {/* ── Tab bar — Notion-style underline tabs ── */}
       <View style={[styles.tabBar, { borderBottomColor: colors.border }]}>
-        {TABS.map(tab => (
-          <Pressable
-            key={tab.key}
-            onPress={() => setActiveTab(tab.key)}
-            style={({ pressed }) => [
-              styles.tab,
-              activeTab === tab.key && { borderBottomColor: colors.primary, borderBottomWidth: 2 },
-              pressed && { opacity: 0.7 },
-            ]}
-          >
-            <Text style={[
-              styles.tabLabel,
-              { color: activeTab === tab.key ? colors.primary : colors.muted },
-            ]}>
-              {tab.label}
-            </Text>
-          </Pressable>
-        ))}
+        {TABS.map(tab => {
+          const isActive = activeTab === tab.key;
+          const count = tabCounts[tab.key];
+          return (
+            <Pressable
+              key={tab.key}
+              onPress={() => setActiveTab(tab.key)}
+              style={({ pressed }) => [
+                styles.tab,
+                isActive && [styles.tabActive, { borderBottomColor: colors.foreground }],
+                pressed && { opacity: 0.7 },
+              ]}
+            >
+              <Text style={[styles.tabLabel, { color: isActive ? colors.foreground : colors.muted }]}>
+                {tab.label}
+              </Text>
+              {count > 0 && (
+                <View style={[
+                  styles.tabBadge,
+                  { backgroundColor: isActive ? colors.foreground : colors.surface2 },
+                ]}>
+                  <Text style={[styles.tabBadgeText, { color: isActive ? colors.background : colors.muted }]}>
+                    {count}
+                  </Text>
+                </View>
+              )}
+            </Pressable>
+          );
+        })}
       </View>
 
       {filteredBookings.length === 0 ? (
         <View style={styles.emptyWrap}>
           <EmptyState
             icon="calendar.badge.clock"
-            title={emptyMessages[activeTab].title}
-            description={emptyMessages[activeTab].description}
+            title={EMPTY_MESSAGES[activeTab].title}
+            description={EMPTY_MESSAGES[activeTab].description}
             actionLabel={activeTab === 'upcoming' || activeTab === 'pending' ? 'Book a Time' : undefined}
             onAction={() => router.push('/(tabs)/book' as any)}
           />
@@ -121,9 +154,36 @@ export default function MyAppointmentsScreen() {
 }
 
 const styles = StyleSheet.create({
-  tabBar: { flexDirection: 'row', borderBottomWidth: 0.5 },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 12 },
+  header: {
+    paddingHorizontal: 20, paddingTop: 16, paddingBottom: 4,
+  },
+  backBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  backText: { fontSize: 14, fontWeight: '500' },
+
+  pageHead: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 },
+  pageTitle: { fontSize: 28, fontWeight: '700', letterSpacing: -0.5 },
+
+  divider: { height: StyleSheet.hairlineWidth, marginHorizontal: 20, marginBottom: 0 },
+
+  // Tab bar — Notion-style
+  tabBar: {
+    flexDirection: 'row',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 20,
+  },
+  tab: {
+    flexDirection: 'row', alignItems: 'center', gap: 5,
+    paddingVertical: 12, paddingHorizontal: 2, marginRight: 20,
+    borderBottomWidth: 2, borderBottomColor: 'transparent',
+  },
+  tabActive: {},
   tabLabel: { fontSize: 13, fontWeight: '600' },
-  list: { padding: 20 },
+  tabBadge: {
+    minWidth: 18, height: 18, borderRadius: 9,
+    alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4,
+  },
+  tabBadgeText: { fontSize: 10, fontWeight: '700' },
+
+  list: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 32 },
   emptyWrap: { flex: 1, justifyContent: 'center' },
 });

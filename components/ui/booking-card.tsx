@@ -23,25 +23,32 @@ export function BookingCard({ booking, slot, onPress }: BookingCardProps) {
       style={({ pressed }) => [
         styles.card,
         { backgroundColor: colors.surface, borderColor: colors.border },
-        pressed && onPress && { opacity: 0.75 },
+        pressed && onPress && { backgroundColor: colors.surface2 },
       ]}
     >
+      {/* Header: date + status */}
       <View style={styles.header}>
         <View style={styles.dateWrap}>
-          <IconSymbol name="calendar" size={14} color={colors.muted} />
+          <IconSymbol name="calendar" size={13} color={colors.muted} />
           <Text style={[styles.date, { color: colors.foreground }]}>{dateStr}</Text>
         </View>
         <StatusBadge status={booking.status} />
       </View>
+
+      {/* Time */}
       <Text style={[styles.time, { color: colors.muted }]}>{timeStr}</Text>
-      {booking.reason && (
+
+      {/* Reason */}
+      {booking.reason ? (
         <Text style={[styles.reason, { color: colors.muted }]} numberOfLines={2}>
           {booking.reason}
         </Text>
-      )}
+      ) : null}
+
+      {/* Chevron */}
       {onPress && (
         <View style={styles.footer}>
-          <IconSymbol name="chevron.right" size={14} color={colors.muted} />
+          <IconSymbol name="chevron.right" size={13} color={colors.muted} />
         </View>
       )}
     </Pressable>
@@ -50,21 +57,17 @@ export function BookingCard({ booking, slot, onPress }: BookingCardProps) {
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 14,
-    padding: 16,
+    borderRadius: 10,
+    padding: 14,
     borderWidth: 1,
-    marginBottom: 12,
-    gap: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 1,
+    marginBottom: 10,
+    gap: 6,
+    // No shadow — Notion-style flat
   },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   dateWrap: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  date: { fontSize: 14, fontWeight: '600' },
-  time: { fontSize: 13 },
+  date: { fontSize: 14, fontWeight: '600', letterSpacing: -0.1 },
+  time: { fontSize: 13, fontWeight: '400' },
   reason: { fontSize: 13, lineHeight: 18 },
-  footer: { alignItems: 'flex-end' },
+  footer: { alignItems: 'flex-end', marginTop: 2 },
 });

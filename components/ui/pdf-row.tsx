@@ -18,40 +18,46 @@ function formatFileSize(bytes?: number): string {
 
 export function PDFRow({ pdf, onPress }: PDFRowProps) {
   const colors = useColors();
+  const size = formatFileSize(pdf.fileSize);
+
   return (
     <Pressable
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
         { backgroundColor: colors.surface, borderColor: colors.border },
-        pressed && { opacity: 0.75 },
+        pressed && { backgroundColor: colors.surface2 },
       ]}
     >
-      <View style={[styles.iconWrap, { backgroundColor: '#FEF2F2' }]}>
-        <IconSymbol name="doc.text.fill" size={22} color="#DC2626" />
+      {/* Icon */}
+      <View style={[styles.iconWrap, { backgroundColor: colors.surface2 }]}>
+        <IconSymbol name="doc.text.fill" size={20} color={colors.primary} />
       </View>
+
+      {/* Content */}
       <View style={styles.content}>
         <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>
           {pdf.title}
         </Text>
-        <Text style={[styles.desc, { color: colors.muted }]} numberOfLines={2}>
-          {pdf.description}
-        </Text>
-        <View style={styles.meta}>
+        {pdf.description ? (
+          <Text style={[styles.desc, { color: colors.muted }]} numberOfLines={2}>
+            {pdf.description}
+          </Text>
+        ) : null}
+        <View style={styles.metaRow}>
           <Text style={[styles.metaText, { color: colors.muted }]}>
             Updated {dayjs(pdf.updatedAt).format('MMM D, YYYY')}
           </Text>
-          {pdf.fileSize && (
+          {size ? (
             <>
               <Text style={[styles.dot, { color: colors.muted }]}>·</Text>
-              <Text style={[styles.metaText, { color: colors.muted }]}>
-                {formatFileSize(pdf.fileSize)}
-              </Text>
+              <Text style={[styles.metaText, { color: colors.muted }]}>{size}</Text>
             </>
-          )}
+          ) : null}
         </View>
       </View>
-      <IconSymbol name="chevron.right" size={16} color={colors.muted} />
+
+      <IconSymbol name="chevron.right" size={14} color={colors.muted} />
     </Pressable>
   );
 }
@@ -60,22 +66,22 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 14,
-    padding: 16,
+    borderRadius: 10,
+    padding: 14,
     borderWidth: 1,
-    marginBottom: 12,
-    gap: 14,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04,
-    shadowRadius: 4,
-    elevation: 1,
+    marginBottom: 10,
+    gap: 12,
+    // No shadow — Notion-style flat
   },
-  iconWrap: { width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  content: { flex: 1, gap: 4 },
-  title: { fontSize: 15, fontWeight: '600' },
+  iconWrap: {
+    width: 40, height: 40, borderRadius: 8,
+    alignItems: 'center', justifyContent: 'center',
+    flexShrink: 0,
+  },
+  content: { flex: 1, gap: 3 },
+  title: { fontSize: 15, fontWeight: '600', letterSpacing: -0.1 },
   desc: { fontSize: 13, lineHeight: 18 },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 1 },
   metaText: { fontSize: 12 },
   dot: { fontSize: 12 },
 });

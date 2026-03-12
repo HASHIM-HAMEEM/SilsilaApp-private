@@ -2,7 +2,6 @@ import React, { useState, useMemo } from 'react';
 import { ScrollView, View, Text, Pressable, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ScreenContainer } from '@/components/screen-container';
-import { PageHeader } from '@/components/ui/page-header';
 import { EventCard } from '@/components/ui/event-card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -11,18 +10,23 @@ import { useAppDataStore } from '@/lib/store';
 import type { EventCategory } from '@/types';
 import dayjs from 'dayjs';
 
-const DAYS_OF_WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAYS_OF_WEEK = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
 type CategoryFilter = EventCategory | 'all';
 
 const CATEGORY_FILTERS: Array<{ key: CategoryFilter; label: string }> = [
-  { key: 'all', label: 'All' },
-  { key: 'workshop', label: 'Workshops' },
-  { key: 'seminar', label: 'Seminars' },
-  { key: 'webinar', label: 'Webinars' },
+  { key: 'all',          label: 'All' },
+  { key: 'workshop',     label: 'Workshops' },
+  { key: 'seminar',      label: 'Seminars' },
+  { key: 'webinar',      label: 'Webinars' },
   { key: 'consultation', label: 'Consults' },
-  { key: 'other', label: 'Other' },
+  { key: 'other',        label: 'Other' },
 ];
+
+const CATEGORY_COLORS: Record<string, string> = {
+  workshop: '#7C3AED', seminar: '#0B6E99', consultation: '#2D6A4F',
+  webinar: '#AD5700', other: '#9B9A97',
+};
 
 export default function CalendarScreen() {
   const router = useRouter();
@@ -32,12 +36,10 @@ export default function CalendarScreen() {
   const [currentMonth, setCurrentMonth] = useState(dayjs().startOf('month'));
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
 
-  // Build calendar grid
   const calendarDays = useMemo(() => {
     const start = currentMonth.startOf('month');
     const end = currentMonth.endOf('month');
     const days: Array<{ date: string; inMonth: boolean }> = [];
-
     for (let i = 0; i < start.day(); i++) {
       days.push({ date: start.subtract(start.day() - i, 'day').format('YYYY-MM-DD'), inMonth: false });
     }
@@ -51,25 +53,32 @@ export default function CalendarScreen() {
     return days;
   }, [currentMonth]);
 
-  // Filtered events (by category)
   const filteredEvents = useMemo(
     () => categoryFilter === 'all' ? events : events.filter(e => e.category === categoryFilter),
-    [events, categoryFilter]
+    [events, categoryFilter],
   );
 
-  // Event dates set for dot indicators (filtered)
-  const eventDates = useMemo(() => new Set(filteredEvents.map(e => e.date)), [filteredEvents]);
+  // Map: date → array of category colors (for multi-dot)
+  const eventDateMap = useMemo(() => {
+    const map: Record<string, string[]> = {};
+    filteredEvents.forEach(e => {
+      if (!map[e.date]) map[e.date] = [];
+      const c = CATEGORY_COLORS[e.category] ?? colors.primary;
+      if (!map[e.date].includes(c)) map[e.date].push(c);
+    });
+    return map;
+  }, [filteredEvents, colors.primary]);
 
-  // Events for selected date (filtered)
   const selectedEvents = useMemo(
     () => filteredEvents.filter(e => e.date === selectedDate).sort((a, b) => a.startTime.localeCompare(b.startTime)),
-    [filteredEvents, selectedDate]
+    [filteredEvents, selectedDate],
   );
 
-  // All upcoming filtered events (for the list below)
   const upcomingEvents = useMemo(
-    () => [...filteredEvents].filter(e => e.date >= dayjs().format('YYYY-MM-DD')).sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime)),
-    [filteredEvents]
+    () => [...filteredEvents]
+      .filter(e => e.date >= dayjs().format('YYYY-MM-DD'))
+      .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime)),
+    [filteredEvents],
   );
 
   const today = dayjs().format('YYYY-MM-DD');
@@ -77,10 +86,19 @@ export default function CalendarScreen() {
   return (
     <ScreenContainer>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <PageHeader title="Program" />
 
-        {/* Category filter chips */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterScroll} contentContainerStyle={styles.filterContent}>
+        {/* ── Page heading ── */}
+        <View style={styles.pageHead}>
+          <Text style={[styles.pageTitle, { color: colors.foreground }]}>Program</Text>
+        </View>
+
+        {/* ── Category filter ── */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.filterScroll}
+          contentContainerStyle={styles.filterContent}
+        >
           {CATEGORY_FILTERS.map(f => {
             const isActive = categoryFilter === f.key;
             return (
@@ -90,98 +108,120 @@ export default function CalendarScreen() {
                 style={({ pressed }) => [
                   styles.filterChip,
                   {
-                    backgroundColor: isActive ? colors.primary : colors.surface2,
-                    borderColor: isActive ? colors.primary : colors.border,
+                    backgroundColor: isActive ? colors.foreground : colors.surface,
+                    borderColor: isActive ? colors.foreground : colors.border,
                   },
                   pressed && { opacity: 0.7 },
                 ]}
               >
-                <Text style={[styles.filterChipText, { color: isActive ? '#FFF' : colors.muted }]}>{f.label}</Text>
+                <Text style={[styles.filterChipText, { color: isActive ? colors.background : colors.muted }]}>
+                  {f.label}
+                </Text>
               </Pressable>
             );
           })}
         </ScrollView>
 
-        {/* Month navigation */}
-        <View style={styles.monthNav}>
-          <Pressable
-            onPress={() => setCurrentMonth(m => m.subtract(1, 'month'))}
-            style={({ pressed }) => [styles.navBtn, { backgroundColor: colors.surface2 }, pressed && { opacity: 0.6 }]}
-          >
-            <IconSymbol name="chevron.left" size={18} color={colors.foreground} />
-          </Pressable>
-          <Text style={[styles.monthLabel, { color: colors.foreground }]}>
-            {currentMonth.format('MMMM YYYY')}
-          </Text>
-          <Pressable
-            onPress={() => setCurrentMonth(m => m.add(1, 'month'))}
-            style={({ pressed }) => [styles.navBtn, { backgroundColor: colors.surface2 }, pressed && { opacity: 0.6 }]}
-          >
-            <IconSymbol name="chevron.right" size={18} color={colors.foreground} />
-          </Pressable>
+        {/* ── Calendar card ── */}
+        <View style={[styles.calendarCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+
+          {/* Month nav */}
+          <View style={styles.monthNav}>
+            <Pressable
+              onPress={() => setCurrentMonth(m => m.subtract(1, 'month'))}
+              style={({ pressed }) => [styles.navBtn, { backgroundColor: colors.surface2 }, pressed && { opacity: 0.6 }]}
+            >
+              <IconSymbol name="chevron.left" size={16} color={colors.foreground} />
+            </Pressable>
+            <Text style={[styles.monthLabel, { color: colors.foreground }]}>
+              {currentMonth.format('MMMM YYYY')}
+            </Text>
+            <Pressable
+              onPress={() => setCurrentMonth(m => m.add(1, 'month'))}
+              style={({ pressed }) => [styles.navBtn, { backgroundColor: colors.surface2 }, pressed && { opacity: 0.6 }]}
+            >
+              <IconSymbol name="chevron.right" size={16} color={colors.foreground} />
+            </Pressable>
+          </View>
+
+          {/* Day-of-week headers */}
+          <View style={styles.weekRow}>
+            {DAYS_OF_WEEK.map(d => (
+              <Text key={d} style={[styles.weekDay, { color: colors.muted }]}>{d}</Text>
+            ))}
+          </View>
+
+          {/* Calendar grid */}
+          <View style={styles.grid}>
+            {calendarDays.map(({ date, inMonth }, i) => {
+              const isToday = date === today;
+              const isSelected = date === selectedDate;
+              const dots = eventDateMap[date] ?? [];
+              return (
+                <Pressable
+                  key={i}
+                  onPress={() => inMonth && setSelectedDate(date)}
+                  style={({ pressed }) => [
+                    styles.dayCell,
+                    isSelected && { backgroundColor: colors.foreground },
+                    isToday && !isSelected && { borderWidth: 1.5, borderColor: colors.foreground },
+                    pressed && inMonth && { opacity: 0.6 },
+                  ]}
+                >
+                  <Text style={[
+                    styles.dayNum,
+                    { color: !inMonth ? colors.border : isSelected ? colors.background : colors.foreground },
+                  ]}>
+                    {dayjs(date).date()}
+                  </Text>
+                  {dots.length > 0 && inMonth && (
+                    <View style={styles.dotsRow}>
+                      {dots.slice(0, 3).map((c, di) => (
+                        <View
+                          key={di}
+                          style={[
+                            styles.eventDot,
+                            { backgroundColor: isSelected ? 'rgba(255,255,255,0.7)' : c },
+                          ]}
+                        />
+                      ))}
+                    </View>
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
 
-        {/* Day-of-week headers */}
-        <View style={styles.weekRow}>
-          {DAYS_OF_WEEK.map(d => (
-            <Text key={d} style={[styles.weekDay, { color: colors.muted }]}>{d}</Text>
-          ))}
-        </View>
-
-        {/* Calendar grid */}
-        <View style={styles.grid}>
-          {calendarDays.map(({ date, inMonth }, i) => {
-            const isToday = date === today;
-            const isSelected = date === selectedDate;
-            const hasEvent = eventDates.has(date);
-            return (
-              <Pressable
-                key={i}
-                onPress={() => inMonth && setSelectedDate(date)}
-                style={({ pressed }) => [
-                  styles.dayCell,
-                  isSelected && { backgroundColor: colors.primary },
-                  isToday && !isSelected && { borderWidth: 1.5, borderColor: colors.primary },
-                  pressed && inMonth && { opacity: 0.7 },
-                ]}
-              >
-                <Text style={[
-                  styles.dayNum,
-                  { color: !inMonth ? colors.border : isSelected ? '#FFF' : colors.foreground },
-                ]}>
-                  {dayjs(date).date()}
-                </Text>
-                {hasEvent && inMonth && (
-                  <View style={[styles.eventDot, { backgroundColor: isSelected ? 'rgba(255,255,255,0.7)' : colors.primary }]} />
-                )}
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {/* Events for selected date */}
-        <View style={styles.eventsSection}>
-          <Text style={[styles.eventsTitle, { color: colors.foreground }]}>
-            {dayjs(selectedDate).format('dddd, MMMM D')}
+        {/* ── Selected day events ── */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionLabel, { color: colors.muted }]}>
+            {dayjs(selectedDate).format('dddd, MMMM D').toUpperCase()}
           </Text>
           {selectedEvents.length === 0 ? (
-            <View style={styles.noEventsRow}>
-              <Text style={[styles.noEventsText, { color: colors.muted }]}>No events on this day.</Text>
+            <View style={styles.emptyDay}>
+              <Text style={[styles.emptyDayText, { color: colors.muted }]}>No events on this day.</Text>
             </View>
           ) : (
-            <View style={styles.eventsList}>
+            <View style={styles.eventList}>
               {selectedEvents.map(event => (
-                <EventCard key={event.id} event={event} onPress={() => router.push(`/event/${event.id}` as any)} />
+                <EventCard
+                  key={event.id}
+                  event={event}
+                  onPress={() => router.push(`/event/${event.id}` as any)}
+                />
               ))}
             </View>
           )}
         </View>
 
-        {/* All upcoming events */}
-        <View style={styles.upcomingSection}>
-          <Text style={[styles.eventsTitle, { color: colors.foreground }]}>
-            Upcoming {categoryFilter !== 'all' ? `· ${CATEGORY_FILTERS.find(f => f.key === categoryFilter)?.label}` : ''}
-          </Text>
+        {/* ── All upcoming ── */}
+        <View style={styles.section}>
+          <View style={styles.sectionLabelRow}>
+            <Text style={[styles.sectionLabel, { color: colors.muted }]}>
+              UPCOMING{categoryFilter !== 'all' ? ` · ${CATEGORY_FILTERS.find(f => f.key === categoryFilter)?.label?.toUpperCase()}` : ''}
+            </Text>
+          </View>
           {upcomingEvents.length === 0 ? (
             <EmptyState
               icon="calendar"
@@ -189,9 +229,13 @@ export default function CalendarScreen() {
               description={categoryFilter !== 'all' ? 'No events in this category.' : 'Check back later for new events.'}
             />
           ) : (
-            <View style={styles.eventsList}>
+            <View style={styles.eventList}>
               {upcomingEvents.map(event => (
-                <EventCard key={event.id} event={event} onPress={() => router.push(`/event/${event.id}` as any)} />
+                <EventCard
+                  key={event.id}
+                  event={event}
+                  onPress={() => router.push(`/event/${event.id}` as any)}
+                />
               ))}
             </View>
           )}
@@ -205,24 +249,54 @@ export default function CalendarScreen() {
 
 const styles = StyleSheet.create({
   scroll: { paddingBottom: 32 },
+
+  pageHead: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
+  pageTitle: { fontSize: 28, fontWeight: '700', letterSpacing: -0.5 },
+
   filterScroll: { flexGrow: 0 },
-  filterContent: { paddingHorizontal: 20, paddingVertical: 8, gap: 8 },
-  filterChip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, borderWidth: 1 },
-  filterChipText: { fontSize: 13, fontWeight: '600' },
-  monthNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 8 },
-  navBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  monthLabel: { fontSize: 17, fontWeight: '700' },
-  weekRow: { flexDirection: 'row', paddingHorizontal: 12, paddingBottom: 4 },
+  filterContent: { paddingHorizontal: 20, paddingBottom: 16, gap: 8 },
+  filterChip: {
+    paddingHorizontal: 14, paddingVertical: 6,
+    borderRadius: 20, borderWidth: 1,
+  },
+  filterChipText: { fontSize: 13, fontWeight: '500' },
+
+  // Calendar card — flat bordered
+  calendarCard: {
+    marginHorizontal: 20,
+    borderRadius: 10,
+    borderWidth: 1,
+    overflow: 'hidden',
+    marginBottom: 24,
+    paddingBottom: 8,
+  },
+  monthNav: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingHorizontal: 14, paddingVertical: 12,
+  },
+  navBtn: { width: 32, height: 32, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
+  monthLabel: { fontSize: 15, fontWeight: '600', letterSpacing: -0.2 },
+  weekRow: { flexDirection: 'row', paddingHorizontal: 8, paddingBottom: 6 },
   weekDay: { flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '600', letterSpacing: 0.3 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 12 },
-  dayCell: { width: `${100 / 7}%`, aspectRatio: 1, alignItems: 'center', justifyContent: 'center', borderRadius: 20 },
-  dayNum: { fontSize: 14, fontWeight: '500' },
-  eventDot: { width: 4, height: 4, borderRadius: 2, marginTop: 2 },
-  eventsSection: { paddingHorizontal: 20, paddingTop: 20 },
-  eventsTitle: { fontSize: 17, fontWeight: '700', marginBottom: 12 },
-  noEventsRow: { paddingVertical: 12 },
-  noEventsText: { fontSize: 14 },
-  eventsList: { gap: 0 },
-  upcomingSection: { paddingHorizontal: 20, paddingTop: 24 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 8 },
+  dayCell: {
+    width: `${100 / 7}%`,
+    aspectRatio: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
+    gap: 2,
+  },
+  dayNum: { fontSize: 13, fontWeight: '500' },
+  dotsRow: { flexDirection: 'row', gap: 2 },
+  eventDot: { width: 4, height: 4, borderRadius: 2 },
+
+  // Sections
+  section: { paddingHorizontal: 20, marginBottom: 24 },
+  sectionLabelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
+  sectionLabel: { fontSize: 11, fontWeight: '600', letterSpacing: 0.8, marginBottom: 12 },
+  emptyDay: { paddingVertical: 8 },
+  emptyDayText: { fontSize: 14 },
+  eventList: { gap: 0 },
   bottomSpacer: { height: 16 },
 });

@@ -233,7 +233,23 @@ export default function AdminScreen() {
 
   return (
     <ScreenContainer>
-      <PageHeader title="Admin" showBack />
+      {/* ── Notion-style page heading ── */}
+      <View style={styles.pageHead}>
+        <Pressable
+          onPress={() => router.back()}
+          style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.6 }]}
+        >
+          <IconSymbol name="chevron.left" size={16} color={colors.primary} />
+          <Text style={[styles.backText, { color: colors.primary }]}>Back</Text>
+        </Pressable>
+        <View style={styles.pageTitleRow}>
+          <Text style={[styles.pageTitle, { color: colors.foreground }]}>Admin Dashboard</Text>
+          <View style={[styles.adminBadge, { backgroundColor: colors.primaryMuted }]}>
+            <Text style={[styles.adminBadgeText, { color: colors.primary }]}>Admin</Text>
+          </View>
+        </View>
+      </View>
+      <View style={[styles.pageDivider, { backgroundColor: colors.border }]} />
 
       {/* Stats row */}
       <View style={styles.statsRow}>
@@ -522,6 +538,15 @@ export default function AdminScreen() {
 }
 
 const styles = StyleSheet.create({
+  // Page heading
+  pageHead: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8 },
+  backBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 8 },
+  backText: { fontSize: 14, fontWeight: '500' },
+  pageTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  pageTitle: { fontSize: 24, fontWeight: '700', letterSpacing: -0.4 },
+  adminBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 5 },
+  adminBadgeText: { fontSize: 11, fontWeight: '600' },
+  pageDivider: { height: StyleSheet.hairlineWidth, marginHorizontal: 20, marginBottom: 8 },
   statsRow: { flexDirection: 'row', gap: 10, paddingHorizontal: 20, paddingBottom: 8 },
   statCard: { flex: 1, padding: 12, borderRadius: 12, borderWidth: 1, alignItems: 'center', gap: 4 },
   statValue: { fontSize: 22, fontWeight: '700' },

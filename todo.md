@@ -104,3 +104,15 @@
 ### README & Env
 - [x] Create README.md with setup instructions
 - [x] Create .env.example with environment variable placeholders (documented in README)
+
+## UI Redesign — Notion Design Language
+
+- [x] Update theme tokens: true Notion off-white #F7F7F5, #FFFFFF surface, #37352F foreground, #9B9A97 muted, #E9E9E7 border
+- [x] Redesign Home screen: Notion-style editorial layout, no colored profile card, clean list-style quick actions, generous spacing
+- [x] Redesign Account screen with Notion-style list rows and spacing
+- [x] Redesign Calendar screen with Notion-style section headers and event rows
+- [x] Redesign Book screen with Notion-style form and slot selection
+- [x] Redesign Documents screen with Notion-style document rows
+- [x] Fix admin/user distinction: verify Admin Dashboard only shows for admin role
+- [x] Add admin role indicator banner inside admin screen
+- [x] Verify all admin actions (approve/reject/cancel/create slot/block date/edit profile/edit PDF/edit contact/send notification) work end-to-end
