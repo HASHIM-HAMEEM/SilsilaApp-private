@@ -1,0 +1,48 @@
+import React from 'react';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useColors } from '@/hooks/use-colors';
+import { IconSymbol } from './icon-symbol';
+
+interface PageHeaderProps {
+  title: string;
+  subtitle?: string;
+  showBack?: boolean;
+  rightElement?: React.ReactNode;
+}
+
+export function PageHeader({ title, subtitle, showBack = false, rightElement }: PageHeaderProps) {
+  const colors = useColors();
+  const router = useRouter();
+
+  return (
+    <View style={styles.container}>
+      <View style={styles.left}>
+        {showBack && (
+          <Pressable
+            onPress={() => router.back()}
+            style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.6 }]}
+            accessibilityLabel="Go back"
+          >
+            <IconSymbol name="chevron.left" size={22} color={colors.primary} />
+          </Pressable>
+        )}
+        <View style={styles.titles}>
+          <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>{title}</Text>
+          {subtitle && <Text style={[styles.subtitle, { color: colors.muted }]} numberOfLines={1}>{subtitle}</Text>}
+        </View>
+      </View>
+      {rightElement && <View style={styles.right}>{rightElement}</View>}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 16, gap: 12 },
+  left: { flexDirection: 'row', alignItems: 'center', flex: 1, gap: 8 },
+  backBtn: { padding: 4, marginRight: 4 },
+  titles: { flex: 1 },
+  title: { fontSize: 22, fontWeight: '700', letterSpacing: -0.3 },
+  subtitle: { fontSize: 13, marginTop: 2 },
+  right: {},
+});

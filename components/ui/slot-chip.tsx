@@ -1,0 +1,55 @@
+import React from 'react';
+import { Pressable, Text, StyleSheet } from 'react-native';
+import { useColors } from '@/hooks/use-colors';
+
+interface SlotChipProps {
+  startTime: string;
+  endTime: string;
+  selected?: boolean;
+  onPress: () => void;
+  disabled?: boolean;
+}
+
+export function SlotChip({ startTime, endTime, selected, onPress, disabled }: SlotChipProps) {
+  const colors = useColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      style={({ pressed }) => [
+        styles.chip,
+        {
+          backgroundColor: selected ? colors.primary : colors.surface,
+          borderColor: selected ? colors.primary : colors.border,
+        },
+        disabled && styles.disabled,
+        pressed && !disabled && { opacity: 0.75 },
+      ]}
+      accessibilityRole="button"
+      accessibilityLabel={`${startTime} to ${endTime}`}
+    >
+      <Text style={[styles.time, { color: selected ? '#FFFFFF' : colors.foreground }]}>
+        {startTime}
+      </Text>
+      <Text style={[styles.sep, { color: selected ? 'rgba(255,255,255,0.6)' : colors.muted }]}>–</Text>
+      <Text style={[styles.time, { color: selected ? 'rgba(255,255,255,0.85)' : colors.muted }]}>
+        {endTime}
+      </Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    gap: 4,
+  },
+  time: { fontSize: 14, fontWeight: '500' },
+  sep: { fontSize: 14 },
+  disabled: { opacity: 0.35 },
+});

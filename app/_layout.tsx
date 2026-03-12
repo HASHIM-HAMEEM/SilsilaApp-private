@@ -8,6 +8,8 @@ import "react-native-reanimated";
 import { Platform } from "react-native";
 import "@/lib/_core/nativewind-pressable";
 import { ThemeProvider } from "@/lib/theme-provider";
+import { ToastProvider } from "@/components/ui/toast";
+import { useAuthStore } from "@/lib/store";
 import {
   SafeAreaFrameContext,
   SafeAreaInsetsContext,
@@ -25,6 +27,12 @@ const DEFAULT_WEB_FRAME: Rect = { x: 0, y: 0, width: 0, height: 0 };
 export const unstable_settings = {
   anchor: "(tabs)",
 };
+
+function AppContent() {
+  const { loadSession } = useAuthStore();
+  useEffect(() => { loadSession(); }, [loadSession]);
+  return null;
+}
 
 export default function RootLayout() {
   const initialInsets = initialWindowMetrics?.insets ?? DEFAULT_WEB_INSETS;
@@ -82,14 +90,27 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <trpc.Provider client={trpcClient} queryClient={queryClient}>
         <QueryClientProvider client={queryClient}>
-          {/* Default to hiding native headers so raw route segments don't appear (e.g. "(tabs)", "products/[id]"). */}
-          {/* If a screen needs the native header, explicitly enable it and set a human title via Stack.Screen options. */}
-          {/* in order for ios apps tab switching to work properly, use presentation: "fullScreenModal" for login page, whenever you decide to use presentation: "modal*/}
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="oauth/callback" />
-          </Stack>
-          <StatusBar style="auto" />
+          <ToastProvider>
+            <AppContent />
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="index" />
+              <Stack.Screen name="onboarding" />
+              <Stack.Screen name="(auth)" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="about" />
+              <Stack.Screen name="contact" />
+              <Stack.Screen name="pdf-viewer" options={{ presentation: 'fullScreenModal' }} />
+              <Stack.Screen name="event/[id]" />
+              <Stack.Screen name="booking/[id]" />
+              <Stack.Screen name="my-appointments" />
+              <Stack.Screen name="notifications" />
+              <Stack.Screen name="settings" />
+              <Stack.Screen name="admin" />
+              <Stack.Screen name="oauth/callback" />
+              <Stack.Screen name="+not-found" />
+            </Stack>
+            <StatusBar style="auto" />
+          </ToastProvider>
         </QueryClientProvider>
       </trpc.Provider>
     </GestureHandlerRootView>
