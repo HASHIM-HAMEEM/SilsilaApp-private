@@ -150,6 +150,8 @@ export default function BookScreen() {
 
   const innerWidth = isTablet ? Math.min(contentWidth, width) : width;
 
+  const isAdmin = user?.role === 'admin';
+
   // ── Auth gate ──────────────────────────────────────────────────────────────
   if (!isAuthenticated) {
     return (
@@ -164,6 +166,27 @@ export default function BookScreen() {
             description="You need to be signed in to request a Mulaqat with the Sheikh."
             actionLabel="Sign In"
             onAction={() => router.push('/(auth)/sign-in' as any)}
+          />
+        </View>
+      </ScreenContainer>
+    );
+  }
+
+  // ── Admin gate — admins manage bookings, they don't book themselves ─────────
+  if (isAdmin) {
+    return (
+      <ScreenContainer>
+        <View style={[styles.pageHead, { paddingHorizontal: hPad }]}>
+          <Text style={[styles.pageTitle, { color: colors.foreground, fontSize: fs(28) }]}>Admin Dashboard</Text>
+        </View>
+        <View style={[styles.divider, { backgroundColor: colors.border, marginHorizontal: hPad }]} />
+        <View style={styles.authGate}>
+          <EmptyState
+            icon="briefcase.fill"
+            title="You are the Sheikh"
+            description="As the admin, you manage Mulaqat requests from mureedeen. Use the Admin Dashboard to review, approve, and manage all bookings."
+            actionLabel="Open Admin Dashboard"
+            onAction={() => router.push('/admin' as any)}
           />
         </View>
       </ScreenContainer>

@@ -14,6 +14,7 @@ import { ScreenContainer } from '@/components/screen-container';
 import { useColors } from '@/hooks/use-colors';
 import { useAuthStore, useAppDataStore } from '@/lib/store';
 import { useResponsive } from '@/hooks/use-responsive';
+import { IconSymbol } from '@/components/ui/icon-symbol';
 import { SEED_PROFILE, SEED_EVENTS } from '@/lib/seed-data';
 
 // ─── Quick Action Item ────────────────────────────────────────────────────────
@@ -37,7 +38,6 @@ function QuickAction({
           borderColor: accent ? colors.primary : colors.border,
           opacity: pressed ? 0.75 : 1,
           transform: [{ scale: pressed ? 0.97 : 1 }],
-          // On tablet show 4 per row, on phone 2 per row
           width: isTablet ? '23%' : '47.5%',
         },
       ]}
@@ -100,15 +100,84 @@ function EventRow({
   );
 }
 
+// ─── Admin Stat Card ──────────────────────────────────────────────────────────
+function AdminStatCard({
+  icon, label, count, accent, onPress,
+}: {
+  icon: any; label: string; count: number; accent?: boolean; onPress: () => void;
+}) {
+  const colors = useColors();
+  const { fs, isTablet } = useResponsive();
+  return (
+    <Pressable
+      onPress={() => {
+        if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        onPress();
+      }}
+      style={({ pressed }) => [
+        styles.adminCard,
+        {
+          backgroundColor: accent ? colors.primary : colors.surface,
+          borderColor: accent ? colors.primary : colors.border,
+          opacity: pressed ? 0.75 : 1,
+          transform: [{ scale: pressed ? 0.97 : 1 }],
+          width: isTablet ? '23%' : '47.5%',
+        },
+      ]}
+    >
+      <IconSymbol name={icon} size={fs(22)} color={accent ? '#FFFFFF' : colors.primary} />
+      <Text style={[styles.adminCardCount, { color: accent ? '#FFFFFF' : colors.foreground, fontSize: fs(28) }]}>
+        {count}
+      </Text>
+      <Text style={[styles.adminCardLabel, { color: accent ? 'rgba(255,255,255,0.8)' : colors.muted, fontSize: fs(12) }]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+// ─── Admin Quick Link ─────────────────────────────────────────────────────────
+function AdminLinkRow({
+  icon, label, subtitle, onPress,
+}: {
+  icon: any; label: string; subtitle: string; onPress: () => void;
+}) {
+  const colors = useColors();
+  const { fs } = useResponsive();
+  return (
+    <Pressable
+      onPress={() => {
+        if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+        onPress();
+      }}
+      style={({ pressed }) => [
+        styles.adminLinkRow,
+        { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.7 : 1 },
+      ]}
+    >
+      <View style={[styles.adminLinkIcon, { backgroundColor: colors.primaryMuted }]}>
+        <IconSymbol name={icon} size={fs(16)} color={colors.primary} />
+      </View>
+      <View style={styles.adminLinkText}>
+        <Text style={[styles.adminLinkLabel, { color: colors.foreground, fontSize: fs(14) }]}>{label}</Text>
+        <Text style={[styles.adminLinkSub, { color: colors.muted, fontSize: fs(12) }]}>{subtitle}</Text>
+      </View>
+      <Text style={[styles.chevron, { color: colors.muted, fontSize: fs(18) }]}>›</Text>
+    </Pressable>
+  );
+}
+
 // ─── Home Screen ─────────────────────────────────────────────────────────────
 export default function HomeScreen() {
   const router = useRouter();
   const colors = useColors();
   const { user } = useAuthStore();
-  const { notifications } = useAppDataStore();
+  const { notifications, bookings } = useAppDataStore();
   const { hPad, fs, isTablet, contentWidth, width } = useResponsive();
 
+  const isAdmin = user?.role === 'admin';
   const profile = SEED_PROFILE;
+
   const upcomingEvents = useMemo(
     () => SEED_EVENTS.filter((e) => e.status === 'upcoming').slice(0, 3),
     [],
@@ -117,6 +186,11 @@ export default function HomeScreen() {
   const unreadCount = notifications.filter(
     (n: { userId: string; isRead: boolean }) => n.userId === user?.id && !n.isRead,
   ).length;
+
+  // Admin stats
+  const pendingCount = useMemo(() => bookings.filter(b => b.status === 'pending').length, [bookings]);
+  const approvedCount = useMemo(() => bookings.filter(b => b.status === 'approved').length, [bookings]);
+  const totalCount = useMemo(() => bookings.length, [bookings]);
 
   const greeting = 'As-salamu Alaykum';
 
@@ -129,7 +203,6 @@ export default function HomeScreen() {
             paddingHorizontal: hPad,
             paddingTop: 16,
             paddingBottom: 40,
-            // On tablet, center content
             alignSelf: isTablet ? 'center' : undefined,
             width: isTablet ? Math.min(contentWidth, width) : undefined,
           },
@@ -149,6 +222,13 @@ export default function HomeScreen() {
             >
               {user ? user.fullName : 'Guest'}
             </Text>
+            {isAdmin && (
+              <View style={[styles.adminBadge, { backgroundColor: colors.primaryMuted }]}>
+                <Text style={[styles.adminBadgeText, { color: colors.primary, fontSize: fs(10) }]}>
+                  Admin · Sheikh
+                </Text>
+              </View>
+            )}
           </View>
           <Pressable
             onPress={() => router.push('/notifications')}
@@ -168,155 +248,269 @@ export default function HomeScreen() {
         {/* ── Divider ── */}
         <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
-        {/* ── Sheikh Profile Card ── */}
-        <View style={[styles.profileCard, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-          <View style={styles.profileCardRow}>
-            <View style={[
-              styles.profileAvatar,
-              {
-                backgroundColor: colors.primaryMuted,
-                borderColor: colors.primary,
-                width: fs(52),
-                height: fs(52),
-                borderRadius: fs(26),
-              },
-            ]}>
-              <Text style={[styles.profileAvatarText, { color: colors.primary, fontSize: fs(22) }]}>
-                {profile.fullName.charAt(0)}
-              </Text>
-            </View>
-            <View style={styles.profileCardText}>
-              <Text
-                style={[styles.profileName, { color: colors.foreground, fontSize: fs(17) }]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-              >
-                {profile.fullName}
-              </Text>
-              <Text style={[styles.profileTitle, { color: colors.primary, fontSize: fs(12) }]} numberOfLines={1}>
-                {profile.title}
-              </Text>
-              <Text style={[styles.profileBio, { color: colors.muted, fontSize: fs(13), lineHeight: fs(19) }]} numberOfLines={2}>
-                {profile.shortBio}
-              </Text>
-            </View>
-          </View>
-          <Pressable
-            onPress={() => router.push('/about')}
-            style={({ pressed }) => [
-              styles.profileReadMore,
-              { borderColor: colors.border, opacity: pressed ? 0.6 : 1 },
-            ]}
-          >
-            <Text style={[styles.profileReadMoreText, { color: colors.primary, fontSize: fs(12) }]}>
-              Read More
-            </Text>
-          </Pressable>
-        </View>
-
-        {/* ── Bismillah Banner ── */}
-        <View style={[
-          styles.bismillahBanner,
-          { backgroundColor: colors.primaryMuted, borderColor: colors.primary },
-        ]}>
-          <Text style={[styles.bismillahArabic, { color: colors.primary, fontSize: fs(20) }]}>
-            بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
-          </Text>
-          <Text style={[styles.bismillahTranslit, { color: colors.primary, fontSize: fs(11) }]}>
-            Bismillāh ir-Raḥmān ir-Raḥīm
-          </Text>
-        </View>
-
-        {/* ── Quick Actions ── */}
-        <SectionHeader title="Quick Access" />
-        <View style={styles.quickActionsGrid}>
-          <QuickAction
-            icon="📅"
-            label="Book Mulaqat"
-            sublabel="Request an appointment"
-            accent
-            onPress={() => router.push('/(tabs)/book')}
-          />
-          <QuickAction
-            icon="📿"
-            label="Daily Duas"
-            sublabel="Morning · Evening · After Salah"
-            onPress={() => router.push('/duas' as any)}
-          />
-          <QuickAction
-            icon="🌿"
-            label="Shajra Tayyiba"
-            sublabel="Spiritual lineage"
-            onPress={() => router.push('/shajra' as any)}
-          />
-          <QuickAction
-            icon="📖"
-            label="Documents"
-            sublabel="PDFs & resources"
-            onPress={() => router.push('/(tabs)/documents')}
-          />
-        </View>
-
-        {/* ── Upcoming Events ── */}
-        {upcomingEvents.length > 0 && (
+        {isAdmin ? (
+          /* ════════════════════════════════════════════════
+             ADMIN HOME — Management-focused layout
+          ════════════════════════════════════════════════ */
           <>
-            <View style={styles.sectionRow}>
-              <SectionHeader title="Upcoming Programs" />
+            {/* ── Pending alert banner (if any pending) ── */}
+            {pendingCount > 0 && (
               <Pressable
-                onPress={() => router.push('/(tabs)/calendar')}
-                style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+                onPress={() => router.push('/admin' as any)}
+                style={({ pressed }) => [
+                  styles.pendingBanner,
+                  { backgroundColor: colors.warning + '18', borderColor: colors.warning, opacity: pressed ? 0.7 : 1 },
+                ]}
               >
-                <Text style={[styles.seeAll, { color: colors.primary, fontSize: fs(13) }]}>
-                  See all
+                <IconSymbol name="clock.fill" size={fs(16)} color={colors.warning} />
+                <Text style={[styles.pendingBannerText, { color: colors.foreground, fontSize: fs(14) }]}>
+                  <Text style={{ fontWeight: '700' }}>{pendingCount}</Text>
+                  {' '}pending Mulaqat request{pendingCount !== 1 ? 's' : ''} awaiting your review
+                </Text>
+                <Text style={[styles.chevron, { color: colors.warning, fontSize: fs(18) }]}>›</Text>
+              </Pressable>
+            )}
+
+            {/* ── Stats grid ── */}
+            <SectionHeader title="Mulaqat Overview" />
+            <View style={styles.quickActionsGrid}>
+              <AdminStatCard
+                icon="clock.fill"
+                label="Pending"
+                count={pendingCount}
+                accent={pendingCount > 0}
+                onPress={() => router.push('/admin' as any)}
+              />
+              <AdminStatCard
+                icon="checkmark.circle.fill"
+                label="Approved"
+                count={approvedCount}
+                onPress={() => router.push('/admin' as any)}
+              />
+              <AdminStatCard
+                icon="calendar.badge.clock"
+                label="Total Requests"
+                count={totalCount}
+                onPress={() => router.push('/admin' as any)}
+              />
+              <AdminStatCard
+                icon="clock"
+                label="Available Slots"
+                count={0}
+                onPress={() => router.push('/admin' as any)}
+              />
+            </View>
+
+            {/* ── Management quick links ── */}
+            <SectionHeader title="Manage" />
+            <AdminLinkRow
+              icon="calendar.badge.clock"
+              label="Mulaqat Requests"
+              subtitle="Review, approve or reject bookings"
+              onPress={() => router.push('/admin' as any)}
+            />
+            <AdminLinkRow
+              icon="clock"
+              label="Appointment Slots"
+              subtitle="Create and manage available times"
+              onPress={() => router.push('/admin' as any)}
+            />
+            <AdminLinkRow
+              icon="calendar"
+              label="Programs & Events"
+              subtitle="Add or edit dars, halaqas, Urs dates"
+              onPress={() => router.push('/admin' as any)}
+            />
+            <AdminLinkRow
+              icon="bell.fill"
+              label="Send Notification"
+              subtitle="Broadcast a message to all mureedeen"
+              onPress={() => router.push('/admin' as any)}
+            />
+
+            {/* ── Upcoming Events ── */}
+            {upcomingEvents.length > 0 && (
+              <>
+                <View style={styles.sectionRow}>
+                  <SectionHeader title="Upcoming Programs" />
+                  <Pressable
+                    onPress={() => router.push('/(tabs)/calendar')}
+                    style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+                  >
+                    <Text style={[styles.seeAll, { color: colors.primary, fontSize: fs(13) }]}>
+                      See all
+                    </Text>
+                  </Pressable>
+                </View>
+                {upcomingEvents.map((event) => (
+                  <EventRow
+                    key={event.id}
+                    title={event.title}
+                    date={new Date(event.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                    time={event.startTime}
+                    location={event.location}
+                    onPress={() => router.push(`/event/${event.id}` as any)}
+                  />
+                ))}
+              </>
+            )}
+          </>
+        ) : (
+          /* ════════════════════════════════════════════════
+             USER HOME — Spiritual / booking-focused layout
+          ════════════════════════════════════════════════ */
+          <>
+            {/* ── Sheikh Profile Card ── */}
+            <View style={[styles.profileCard, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+              <View style={styles.profileCardRow}>
+                <View style={[
+                  styles.profileAvatar,
+                  {
+                    backgroundColor: colors.primaryMuted,
+                    borderColor: colors.primary,
+                    width: fs(52),
+                    height: fs(52),
+                    borderRadius: fs(26),
+                  },
+                ]}>
+                  <Text style={[styles.profileAvatarText, { color: colors.primary, fontSize: fs(22) }]}>
+                    {profile.fullName.charAt(0)}
+                  </Text>
+                </View>
+                <View style={styles.profileCardText}>
+                  <Text
+                    style={[styles.profileName, { color: colors.foreground, fontSize: fs(17) }]}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                  >
+                    {profile.fullName}
+                  </Text>
+                  <Text style={[styles.profileTitle, { color: colors.primary, fontSize: fs(12) }]} numberOfLines={1}>
+                    {profile.title}
+                  </Text>
+                  <Text style={[styles.profileBio, { color: colors.muted, fontSize: fs(13), lineHeight: fs(19) }]} numberOfLines={2}>
+                    {profile.shortBio}
+                  </Text>
+                </View>
+              </View>
+              <Pressable
+                onPress={() => router.push('/about')}
+                style={({ pressed }) => [
+                  styles.profileReadMore,
+                  { borderColor: colors.border, opacity: pressed ? 0.6 : 1 },
+                ]}
+              >
+                <Text style={[styles.profileReadMoreText, { color: colors.primary, fontSize: fs(12) }]}>
+                  Read More
                 </Text>
               </Pressable>
             </View>
-            {upcomingEvents.map((event) => (
-              <EventRow
-                key={event.id}
-                title={event.title}
-                date={new Date(event.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
-                time={event.startTime}
-                location={event.location}
-                onPress={() => router.push(`/event/${event.id}` as any)}
-              />
-            ))}
-          </>
-        )}
 
-        {/* ── My Mulaqat shortcut ── */}
-        {user && (
-          <>
-            <SectionHeader title="My Mulaqat" />
+            {/* ── Bismillah Banner ── */}
+            <View style={[
+              styles.bismillahBanner,
+              { backgroundColor: colors.primaryMuted, borderColor: colors.primary },
+            ]}>
+              <Text style={[styles.bismillahArabic, { color: colors.primary, fontSize: fs(20) }]}>
+                بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
+              </Text>
+              <Text style={[styles.bismillahTranslit, { color: colors.primary, fontSize: fs(11) }]}>
+                Bismillāh ir-Raḥmān ir-Raḥīm
+              </Text>
+            </View>
+
+            {/* ── Quick Actions ── */}
+            <SectionHeader title="Quick Access" />
+            <View style={styles.quickActionsGrid}>
+              <QuickAction
+                icon="📅"
+                label="Book Mulaqat"
+                sublabel="Request an appointment"
+                accent
+                onPress={() => router.push('/(tabs)/book')}
+              />
+              <QuickAction
+                icon="📿"
+                label="Daily Duas"
+                sublabel="Morning · Evening · After Salah"
+                onPress={() => router.push('/duas' as any)}
+              />
+              <QuickAction
+                icon="🌿"
+                label="Shajra Tayyiba"
+                sublabel="Spiritual lineage"
+                onPress={() => router.push('/shajra' as any)}
+              />
+              <QuickAction
+                icon="📖"
+                label="Documents"
+                sublabel="PDFs & resources"
+                onPress={() => router.push('/(tabs)/documents')}
+              />
+            </View>
+
+            {/* ── Upcoming Events ── */}
+            {upcomingEvents.length > 0 && (
+              <>
+                <View style={styles.sectionRow}>
+                  <SectionHeader title="Upcoming Programs" />
+                  <Pressable
+                    onPress={() => router.push('/(tabs)/calendar')}
+                    style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+                  >
+                    <Text style={[styles.seeAll, { color: colors.primary, fontSize: fs(13) }]}>
+                      See all
+                    </Text>
+                  </Pressable>
+                </View>
+                {upcomingEvents.map((event) => (
+                  <EventRow
+                    key={event.id}
+                    title={event.title}
+                    date={new Date(event.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                    time={event.startTime}
+                    location={event.location}
+                    onPress={() => router.push(`/event/${event.id}` as any)}
+                  />
+                ))}
+              </>
+            )}
+
+            {/* ── My Mulaqat shortcut ── */}
+            {user && (
+              <>
+                <SectionHeader title="My Mulaqat" />
+                <Pressable
+                  onPress={() => router.push('/my-appointments')}
+                  style={({ pressed }) => [
+                    styles.linkRow,
+                    { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.7 : 1 },
+                  ]}
+                >
+                  <Text style={[styles.linkRowText, { color: colors.foreground, fontSize: fs(14) }]}>
+                    View My Appointments
+                  </Text>
+                  <Text style={[styles.chevron, { color: colors.muted, fontSize: fs(18) }]}>›</Text>
+                </Pressable>
+              </>
+            )}
+
+            {/* ── Contact shortcut ── */}
+            <SectionHeader title="Contact" />
             <Pressable
-              onPress={() => router.push('/my-appointments')}
+              onPress={() => router.push('/contact')}
               style={({ pressed }) => [
                 styles.linkRow,
                 { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.7 : 1 },
               ]}
             >
               <Text style={[styles.linkRowText, { color: colors.foreground, fontSize: fs(14) }]}>
-                View My Appointments
+                Contact the Khanqah
               </Text>
               <Text style={[styles.chevron, { color: colors.muted, fontSize: fs(18) }]}>›</Text>
             </Pressable>
           </>
         )}
-
-        {/* ── Contact shortcut ── */}
-        <SectionHeader title="Contact" />
-        <Pressable
-          onPress={() => router.push('/contact')}
-          style={({ pressed }) => [
-            styles.linkRow,
-            { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.7 : 1 },
-          ]}
-        >
-          <Text style={[styles.linkRowText, { color: colors.foreground, fontSize: fs(14) }]}>
-            Contact the Khanqah
-          </Text>
-          <Text style={[styles.chevron, { color: colors.muted, fontSize: fs(18) }]}>›</Text>
-        </Pressable>
       </ScrollView>
     </ScreenContainer>
   );
@@ -334,6 +528,7 @@ const styles = StyleSheet.create({
   topBarLeft: {
     flex: 1,
     minWidth: 0,
+    gap: 2,
   },
   greeting: {
     fontWeight: '400',
@@ -343,6 +538,17 @@ const styles = StyleSheet.create({
   userName: {
     fontWeight: '700',
     letterSpacing: -0.3,
+  },
+  adminBadge: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 5,
+    marginTop: 4,
+  },
+  adminBadgeText: {
+    fontWeight: '600',
+    letterSpacing: 0.3,
   },
   notifBtn: {
     position: 'relative',
@@ -369,6 +575,67 @@ const styles = StyleSheet.create({
     height: StyleSheet.hairlineWidth,
     marginBottom: 20,
   },
+  // ── Admin styles ──
+  pendingBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    marginBottom: 20,
+    gap: 10,
+  },
+  pendingBannerText: {
+    flex: 1,
+    lineHeight: 20,
+  },
+  adminCard: {
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 10,
+    padding: 14,
+    gap: 4,
+    alignItems: 'flex-start',
+  },
+  adminCardCount: {
+    fontWeight: '700',
+    letterSpacing: -1,
+    marginTop: 4,
+  },
+  adminCardLabel: {
+    lineHeight: 16,
+  },
+  adminLinkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    marginBottom: 8,
+    gap: 12,
+  },
+  adminLinkIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  adminLinkText: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  adminLinkLabel: {
+    fontWeight: '600',
+    letterSpacing: -0.1,
+  },
+  adminLinkSub: {
+    lineHeight: 16,
+  },
+  // ── User styles ──
   profileCard: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 12,

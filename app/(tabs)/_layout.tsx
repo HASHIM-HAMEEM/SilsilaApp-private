@@ -11,12 +11,12 @@ function TabBarIcon({ name, color, size = 24 }: { name: any; color: string; size
   return <IconSymbol name={name} size={size} color={color} />;
 }
 
-function NotificationIcon({ color }: { color: string }) {
+/** Account tab icon — shows unread notification badge for regular users */
+function AccountIcon({ color }: { color: string }) {
   const { user } = useAuthStore();
   const { getUnreadCount } = useAppDataStore();
   const unread = user ? getUnreadCount(user.id) : 0;
   const colors = useColors();
-
   return (
     <View>
       <IconSymbol name="person.fill" size={24} color={color} />
@@ -29,13 +29,39 @@ function NotificationIcon({ color }: { color: string }) {
   );
 }
 
+/** Middle tab icon — for admin shows Dashboard with pending bookings badge,
+ *  for regular users shows the Mulaqat (book) plus icon */
+function MiddleTabIcon({ color, size }: { color: string; size: number }) {
+  const { user } = useAuthStore();
+  const { bookings } = useAppDataStore();
+  const colors = useColors();
+  const isAdmin = user?.role === 'admin';
+
+  if (isAdmin) {
+    const pending = bookings.filter(b => b.status === 'pending').length;
+    return (
+      <View>
+        <IconSymbol name="briefcase.fill" size={size} color={color} />
+        {pending > 0 && (
+          <View style={[styles.badge, { backgroundColor: colors.warning }]}>
+            <Text style={styles.badgeText}>{pending > 9 ? '9+' : pending}</Text>
+          </View>
+        )}
+      </View>
+    );
+  }
+
+  return <IconSymbol name="plus.circle.fill" size={size + 4} color={color} />;
+}
+
 export default function TabLayout() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const { isTablet, fs } = useResponsive();
+  const { user } = useAuthStore();
+  const isAdmin = user?.role === 'admin';
 
   const bottomPadding = Platform.OS === 'web' ? 12 : Math.max(insets.bottom, 8);
-  // Slightly taller tab bar on tablet for better proportions
   const tabBarHeight = (isTablet ? 60 : 56) + bottomPadding;
   const iconSize = isTablet ? 26 : 24;
 
@@ -78,8 +104,9 @@ export default function TabLayout() {
       <Tabs.Screen
         name="book"
         options={{
-          title: 'Mulaqat',
-          tabBarIcon: ({ color }) => <TabBarIcon name="plus.circle.fill" color={color} size={iconSize + 4} />,
+          // Admin sees "Dashboard", regular user sees "Mulaqat"
+          title: isAdmin ? 'Dashboard' : 'Mulaqat',
+          tabBarIcon: ({ color }) => <MiddleTabIcon color={color} size={iconSize} />,
         }}
       />
       <Tabs.Screen
@@ -93,7 +120,7 @@ export default function TabLayout() {
         name="account"
         options={{
           title: 'Account',
-          tabBarIcon: ({ color }) => <NotificationIcon color={color} />,
+          tabBarIcon: ({ color }) => <AccountIcon color={color} />,
         }}
       />
     </Tabs>

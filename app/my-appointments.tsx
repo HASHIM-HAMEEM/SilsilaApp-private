@@ -33,12 +33,14 @@ export default function MyAppointmentsScreen() {
   const router = useRouter();
   const colors = useColors();
   const { user } = useAuthStore();
-  const { slots, getBookingsForUser } = useAppDataStore();
-  const [activeTab, setActiveTab] = useState<Tab>('upcoming');
+  const { slots, bookings, getBookingsForUser } = useAppDataStore();
+  const [activeTab, setActiveTab] = useState<Tab>('pending');
   const { hPad, fs, isTablet, contentWidth, width } = useResponsive();
   const innerWidth = isTablet ? Math.min(contentWidth, width) : width;
 
-  const userBookings = user ? getBookingsForUser(user.id) : [];
+  const isAdmin = user?.role === 'admin';
+  // Admin sees all bookings; regular users see only their own
+  const userBookings = isAdmin ? bookings : (user ? getBookingsForUser(user.id) : []);
   const today = dayjs().format('YYYY-MM-DD');
 
   const tabCounts = useMemo(() => {
@@ -87,7 +89,14 @@ export default function MyAppointmentsScreen() {
       </View>
 
       <View style={[styles.pageHead, { paddingHorizontal: hPad }]}>
-        <Text style={[styles.pageTitle, { color: colors.foreground, fontSize: fs(28) }]}>My Mulaqat</Text>
+        <Text style={[styles.pageTitle, { color: colors.foreground, fontSize: fs(28) }]}>
+          {isAdmin ? 'All Mulaqat' : 'My Mulaqat'}
+        </Text>
+        {isAdmin && (
+          <Text style={[styles.adminSubtitle, { color: colors.muted, fontSize: fs(13) }]}>
+            All mureedeen bookings
+          </Text>
+        )}
       </View>
 
       <View style={[styles.divider, { backgroundColor: colors.border, marginHorizontal: hPad }]} />
@@ -141,12 +150,13 @@ export default function MyAppointmentsScreen() {
           keyExtractor={item => item.id}
           contentContainerStyle={[styles.list, { paddingHorizontal: hPad, paddingBottom: 40 }]}
           showsVerticalScrollIndicator={false}
-          renderItem={({ item }) => {
+            renderItem={({ item }) => {
             const slot = slots.find(s => s.id === item.slotId);
             return (
               <BookingCard
                 booking={item}
                 slot={slot}
+                showUser={isAdmin}
                 onPress={() => router.push(`/booking/${item.id}` as any)}
               />
             );
@@ -167,6 +177,7 @@ const styles = StyleSheet.create({
 
   pageHead: { paddingTop: 8, paddingBottom: 12 },
   pageTitle: { fontWeight: '700', letterSpacing: -0.5 },
+  adminSubtitle: { marginTop: 2 },
 
   divider: { height: StyleSheet.hairlineWidth, marginBottom: 0 },
 

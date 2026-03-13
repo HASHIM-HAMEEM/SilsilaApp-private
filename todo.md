@@ -208,3 +208,12 @@
 - [x] Fix Event Detail screen text visibility in both themes
 - [x] Fix all shared components text visibility in both themes
 - [x] Remove console.log from theme-provider.tsx
+
+## Admin vs User Role Differentiation
+
+- [x] Replace "Mulaqat" tab with "Dashboard" tab for admin users in tab navigation
+- [x] Admin home screen: show management quick actions (Bookings, Slots, Events, Notify) instead of Book Mulaqat CTA
+- [x] Admin home screen: show pending bookings count badge/summary card
+- [x] Block admin from submitting a booking on the Mulaqat/Book screen (show redirect to Admin Dashboard instead)
+- [x] My Mulaqat screen: admin sees ALL bookings (not just their own), with user name shown on each card
+- [x] Fix sign-in demo hint to show correct emails: admin@silsila.app and abdullah@example.com

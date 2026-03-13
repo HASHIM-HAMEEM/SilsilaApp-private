@@ -11,9 +11,11 @@ interface BookingCardProps {
   booking: Booking;
   slot?: AppointmentSlot;
   onPress?: () => void;
+  /** When true, shows the requester's name (for admin all-bookings view) */
+  showUser?: boolean;
 }
 
-export function BookingCard({ booking, slot, onPress }: BookingCardProps) {
+export function BookingCard({ booking, slot, onPress, showUser }: BookingCardProps) {
   const colors = useColors();
   const { fs } = useResponsive();
   const dateStr = slot ? dayjs(slot.date).format('ddd, MMM D, YYYY') : '—';
@@ -36,6 +38,13 @@ export function BookingCard({ booking, slot, onPress }: BookingCardProps) {
         </View>
         <StatusBadge status={booking.status} />
       </View>
+
+      {/* Requester name (admin view) */}
+      {showUser && (
+        <Text style={[styles.userName, { color: colors.primary, fontSize: fs(13) }]}>
+          {booking.fullName}
+        </Text>
+      )}
 
       {/* Time */}
       <Text style={[styles.time, { color: colors.muted, fontSize: fs(13) }]}>{timeStr}</Text>
@@ -71,4 +80,5 @@ const styles = StyleSheet.create({
   time: { fontWeight: '400' },
   reason: { lineHeight: 18 },
   footer: { alignItems: 'flex-end', marginTop: 2 },
+  userName: { fontWeight: '600' },
 });

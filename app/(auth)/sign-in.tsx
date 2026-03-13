@@ -316,11 +316,11 @@ export default function SignInScreen() {
               </Text>
               <Text style={[styles.hintText, { color: colors.muted, fontSize: fs(13) }]}>
                 Admin:{' '}
-                <Text style={{ color: colors.foreground, fontWeight: '600' }}>admin@pureprofile.com</Text>
+                <Text style={{ color: colors.foreground, fontWeight: '600' }}>admin@silsila.app</Text>
               </Text>
               <Text style={[styles.hintText, { color: colors.muted, fontSize: fs(13) }]}>
                 User:{' '}
-                <Text style={{ color: colors.foreground, fontWeight: '600' }}>james@example.com</Text>
+                <Text style={{ color: colors.foreground, fontWeight: '600' }}>abdullah@example.com</Text>
               </Text>
               <Text style={[styles.hintText, { color: colors.muted, fontSize: fs(12) }]}>
                 (any password 6+ characters)
