@@ -242,3 +242,9 @@
 - [x] Add animated progress dots with spring width transition
 - [x] Polish CTA button with shimmer sweep animation
 - [x] Illustration bob animation (gentle float up/down loop)
+
+## Three Targeted Fixes
+
+- [x] Admin booking list: tapping a booking card navigates to /booking/[id] detail screen (was already implemented)
+- [x] Slot auto-unavailable: when a user books a slot, mark isAvailable:false in store immediately (was already implemented)
+- [x] My Mulaqat: filter tabs already implemented with 4 tabs: Upcoming / Pending / Past / Canceled with counts
