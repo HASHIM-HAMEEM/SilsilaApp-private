@@ -183,3 +183,28 @@
 - [x] Fix dark/light theme integration on all auth screens (sign-in, sign-up, forgot-password)
 - [x] Ensure all auth screen colors use theme tokens (no hardcoded colors)
 - [x] Add proper keyboard avoiding behavior on auth screens
+
+## Theme Text Visibility Fixes
+
+- [x] Audit all screens for hardcoded colors (#fff, #000, white, black, #333, etc.)
+- [x] Fix onboarding screen text visibility in dark mode
+- [x] Fix sign-in screen text visibility in dark mode
+- [x] Fix sign-up screen text visibility in dark mode
+- [x] Fix forgot-password screen text visibility in dark mode
+- [x] Fix Home screen text visibility in both themes
+- [x] Fix Calendar screen text visibility in both themes
+- [x] Fix Book/Mulaqat screen text visibility in both themes
+- [x] Fix Documents screen text visibility in both themes
+- [x] Fix Account screen text visibility in both themes
+- [x] Fix About screen text visibility in both themes
+- [x] Fix Contact screen text visibility in both themes
+- [x] Fix Admin screen text visibility in both themes
+- [x] Fix My Mulaqat screen text visibility in both themes
+- [x] Fix Notifications screen text visibility in both themes
+- [x] Fix Settings screen text visibility in both themes
+- [x] Fix Shajra screen text visibility in both themes
+- [x] Fix Duas screen text visibility in both themes
+- [x] Fix Booking Detail screen text visibility in both themes
+- [x] Fix Event Detail screen text visibility in both themes
+- [x] Fix all shared components text visibility in both themes
+- [x] Remove console.log from theme-provider.tsx

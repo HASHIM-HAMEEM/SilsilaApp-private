@@ -12,6 +12,8 @@ interface EventCardProps {
   compact?: boolean;
 }
 
+// Category colors are intentional semantic indicators for event types
+// Used as accent stripe and badge colors, not for main text
 const CATEGORY_COLORS: Record<string, string> = {
   workshop:     '#7C3AED',
   seminar:      '#0B6E99',

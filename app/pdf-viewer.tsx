@@ -35,8 +35,8 @@ export default function PDFViewerScreen() {
         <PageHeader title={pdf.title} showBack />
         <View style={styles.webContainer}>
           <View style={[styles.webCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <View style={[styles.webIcon, { backgroundColor: '#FEF2F2' }]}>
-              <IconSymbol name="doc.text.fill" size={36} color="#DC2626" />
+            <View style={[styles.webIcon, { backgroundColor: colors.error + '15' }]}>
+              <IconSymbol name="doc.text.fill" size={36} color={colors.error} />
             </View>
             <Text style={[styles.webTitle, { color: colors.foreground }]}>{pdf.title}</Text>
             <Text style={[styles.webDesc, { color: colors.muted }]}>{pdf.description}</Text>

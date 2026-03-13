@@ -13,14 +13,16 @@ import relativeTime from 'dayjs/plugin/relativeTime';
 
 dayjs.extend(relativeTime);
 
-const NOTIF_ICONS: Record<string, { icon: any; color: string }> = {
-  booking_submitted: { icon: 'clock.fill',          color: '#D97706' },
-  booking_approved:  { icon: 'checkmark.circle.fill', color: '#16A34A' },
-  booking_rejected:  { icon: 'xmark.circle.fill',    color: '#DC2626' },
-  booking_cancelled: { icon: 'xmark.circle.fill',    color: '#DC2626' },
-  program_update:    { icon: 'calendar',             color: '#7C3AED' },
-  pdf_updated:       { icon: 'doc.text.fill',        color: '#0369A1' },
-  general:           { icon: 'bell.fill',            color: '#6B7280' },
+// Notification icon configs - colors are intentional semantic indicators, not theme text
+// These are used as icon tint colors on semi-transparent backgrounds, not for text
+const NOTIF_ICON_DEFS: Record<string, { icon: any; colorKey: 'warning' | 'success' | 'error' | 'primary' | 'muted' }> = {
+  booking_submitted: { icon: 'clock.fill',           colorKey: 'warning' },
+  booking_approved:  { icon: 'checkmark.circle.fill', colorKey: 'success' },
+  booking_rejected:  { icon: 'xmark.circle.fill',    colorKey: 'error' },
+  booking_cancelled: { icon: 'xmark.circle.fill',    colorKey: 'error' },
+  program_update:    { icon: 'calendar',             colorKey: 'primary' },
+  pdf_updated:       { icon: 'doc.text.fill',        colorKey: 'primary' },
+  general:           { icon: 'bell.fill',            colorKey: 'muted' },
 };
 
 export default function NotificationsScreen() {
@@ -44,7 +46,8 @@ export default function NotificationsScreen() {
   };
 
   const renderItem = ({ item }: { item: AppNotification }) => {
-    const cfg = NOTIF_ICONS[item.type] ?? NOTIF_ICONS.general;
+    const def = NOTIF_ICON_DEFS[item.type] ?? NOTIF_ICON_DEFS.general;
+    const iconColor = colors[def.colorKey];
     return (
       <Pressable
         onPress={() => markNotificationRead(item.id)}
@@ -57,8 +60,8 @@ export default function NotificationsScreen() {
         {/* Unread indicator */}
         <View style={[styles.unreadBar, { backgroundColor: !item.isRead ? colors.primary : 'transparent' }]} />
 
-        <View style={[styles.iconWrap, { backgroundColor: `${cfg.color}18` }]}>
-          <IconSymbol name={cfg.icon} size={16} color={cfg.color} />
+        <View style={[styles.iconWrap, { backgroundColor: iconColor + '18' }]}>
+          <IconSymbol name={def.icon} size={16} color={iconColor} />
         </View>
 
         <View style={styles.content}>

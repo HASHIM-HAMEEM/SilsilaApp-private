@@ -9,6 +9,8 @@ import { useColors } from '@/hooks/use-colors';
 import { useAppDataStore } from '@/lib/store';
 import dayjs from 'dayjs';
 
+// Category colors are intentional semantic indicators for event types
+// They are used as badge colors, not for main text
 const CATEGORY_COLORS: Record<string, string> = {
   workshop: '#7C3AED',
   seminar: '#0369A1',

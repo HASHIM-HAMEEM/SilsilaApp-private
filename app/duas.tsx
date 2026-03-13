@@ -94,7 +94,7 @@ export default function DuasScreen() {
       borderColor: colors.primary,
     },
     tabLabel: { fontSize: fs(12), color: colors.muted, fontWeight: '500' },
-    tabLabelActive: { color: '#FFFFFF' },
+    tabLabelActive: { color: '#FFFFFF' }, // White on primary bg - correct
     tabBorder: { borderBottomWidth: 1, borderBottomColor: colors.border },
     inner: {
       paddingHorizontal: hPad,
@@ -193,7 +193,7 @@ export default function DuasScreen() {
       justifyContent: 'center',
       flexShrink: 0,
     },
-    stepNumText: { fontSize: fs(12), color: '#FFFFFF', fontWeight: '700' },
+    stepNumText: { fontSize: fs(12), color: '#FFFFFF', fontWeight: '700' }, // White on primary bg - correct
     stepContent: { flex: 1 },
     stepUrdu: {
       fontSize: fs(14),

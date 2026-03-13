@@ -24,6 +24,8 @@ const CATEGORY_FILTERS: Array<{ key: CategoryFilter; label: string }> = [
   { key: 'other',        label: 'Other' },
 ];
 
+// Category colors are intentional semantic indicators for event types
+// They are used as dot/badge colors, not for main text
 const CATEGORY_COLORS: Record<string, string> = {
   workshop: '#7C3AED', seminar: '#0B6E99', consultation: '#2D6A4F',
   webinar: '#AD5700', other: '#9B9A97',

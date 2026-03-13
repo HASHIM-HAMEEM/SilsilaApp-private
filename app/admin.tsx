@@ -382,8 +382,8 @@ export default function AdminScreen() {
                       <Text style={[styles.slotTime, { color: colors.muted }]}>{slot.startTime} – {slot.endTime}</Text>
                     </View>
                     <View style={styles.slotRight}>
-                      <View style={[styles.statusPill, { backgroundColor: slot.isAvailable && !slot.isBlocked ? '#DCFCE7' : '#FEE2E2' }]}>
-                        <Text style={{ fontSize: 11, fontWeight: '600', color: slot.isAvailable && !slot.isBlocked ? '#15803D' : '#B91C1C' }}>
+                      <View style={[styles.statusPill, { backgroundColor: slot.isAvailable && !slot.isBlocked ? colors.success + '22' : colors.error + '22' }]}>
+                        <Text style={{ fontSize: 11, fontWeight: '600', color: slot.isAvailable && !slot.isBlocked ? colors.success : colors.error }}>
                           {slot.isAvailable && !slot.isBlocked ? 'Available' : 'Booked'}
                         </Text>
                       </View>

@@ -179,7 +179,7 @@ export default function AccountScreen() {
           <View style={[styles.listCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Row
               icon="bell.fill"
-              iconColor="#7C3AED"
+              iconColor={colors.primary}
               label="Notifications"
               subtitle="View your recent notifications"
               onPress={() => router.push('/notifications' as any)}

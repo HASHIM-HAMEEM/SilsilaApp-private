@@ -51,7 +51,7 @@ function ChainLink({
   const isGhawth = link.id === 12; // Ghawth al-Azam
 
   const nodeColor = isRasul
-    ? '#C9A84C'
+    ? colors.accent
     : isSheikh
     ? colors.primary
     : isGhawth
@@ -59,7 +59,7 @@ function ChainLink({
     : colors.border;
 
   const nodeBg = isRasul
-    ? '#C9A84C18'
+    ? colors.accent + '18'
     : isSheikh
     ? colors.primary + '15'
     : isGhawth
@@ -105,7 +105,7 @@ function ChainLink({
             justifyContent: 'center',
           }}
         >
-          <Text style={{ fontSize: fs(10), color: '#FFFFFF', fontWeight: '700' }}>
+          <Text style={{ fontSize: fs(10), color: '#FFFFFF', fontWeight: '700' }}>{/* White on colored circle - correct */}
             {link.id}
           </Text>
         </View>
@@ -207,7 +207,7 @@ export default function ShajraScreen() {
     },
     tabActive: { backgroundColor: colors.primary, borderColor: colors.primary },
     tabLabel: { fontSize: fs(12), color: colors.muted, fontWeight: '500' },
-    tabLabelActive: { color: '#FFFFFF' },
+    tabLabelActive: { color: '#FFFFFF' }, // White on primary bg - correct
     inner: {
       paddingHorizontal: hPad,
       paddingTop: 20,
@@ -269,12 +269,12 @@ export default function ShajraScreen() {
     },
     infoText: { fontSize: fs(13), color: colors.foreground, lineHeight: fs(20) },
     goldBox: {
-      backgroundColor: '#C9A84C18',
+      backgroundColor: colors.accent + '18',
       borderRadius: 10,
       padding: 12,
       marginBottom: 16,
       borderLeftWidth: 3,
-      borderLeftColor: '#C9A84C',
+      borderLeftColor: colors.accent,
     },
     goldText: { fontSize: fs(13), color: colors.foreground, lineHeight: fs(20) },
     verseRow: {
@@ -324,7 +324,7 @@ export default function ShajraScreen() {
       justifyContent: 'center',
       flexShrink: 0,
     },
-    stepNumText: { fontSize: fs(12), color: '#FFFFFF', fontWeight: '700' },
+    stepNumText: { fontSize: fs(12), color: '#FFFFFF', fontWeight: '700' }, // White on primary bg - correct
     stepContent: { flex: 1 },
     stepUrdu: {
       fontSize: fs(14),
@@ -378,7 +378,7 @@ export default function ShajraScreen() {
           {/* Legend */}
           <View style={s.legendRow}>
             <View style={s.legendItem}>
-              <View style={[s.legendDot, { backgroundColor: '#C9A84C' }]} />
+              <View style={[s.legendDot, { backgroundColor: colors.accent }]} />
               <Text style={s.legendText}>Prophet ﷺ</Text>
             </View>
             <View style={s.legendItem}>
