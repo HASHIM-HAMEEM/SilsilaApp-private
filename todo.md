@@ -173,3 +173,13 @@
 - [x] Add all silsila chain members (all 29+ links)
 - [x] Rebuild Duas screen to show ALL content from PDF
 - [x] Rebuild Shajra screen to show ALL content from PDF
+
+## Landing & Login Redesign
+
+- [x] Redesign onboarding/landing with doodle animation aesthetic (SVG, Reanimated)
+- [x] Add animated Islamic geometric doodle background to onboarding
+- [x] Add smooth page transition animations between onboarding steps
+- [x] Fix login screen UI layout and spacing
+- [x] Fix dark/light theme integration on all auth screens (sign-in, sign-up, forgot-password)
+- [x] Ensure all auth screen colors use theme tokens (no hardcoded colors)
+- [x] Add proper keyboard avoiding behavior on auth screens

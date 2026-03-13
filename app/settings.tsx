@@ -7,8 +7,8 @@ import { useColors } from '@/hooks/use-colors';
 import { useThemeContext } from '@/lib/theme-provider';
 import { useAuthStore } from '@/lib/store';
 
-const PRIVACY_URL = 'https://sarahmitchell.com/privacy';
-const TERMS_URL   = 'https://sarahmitchell.com/terms';
+const PRIVACY_URL = 'https://silsilaapp.com/privacy';
+const TERMS_URL   = 'https://silsilaapp.com/terms';
 
 function SwitchRow({
   label, subtitle, value, onChange, colors,
