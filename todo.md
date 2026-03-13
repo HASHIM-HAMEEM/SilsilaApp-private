@@ -231,3 +231,14 @@
 - [x] PDF management: admin-added/edited PDFs appear in user Documents screen
 - [x] Notifications: admin-sent notifications appear in user Notifications tab with correct content
 - [x] Admin All Mulaqat: verify admin sees all users' bookings with correct status filtering
+
+## Onboarding Landing Redesign — Crafted Animated Experience
+
+- [x] Redesign onboarding with full-screen doodle art background (dense Islamic geometric SVG pattern)
+- [x] Add parallax floating layers with 3 depth levels at different speeds and opacities
+- [x] Add a large hero Islamic geometric medallion (8-pointed star + arabesque) with scale-in + rotate animation
+- [x] Redesign slide content: full-bleed layout, large Arabic title, elegant English subtitle, gold rule ornament
+- [x] Add smooth spring-physics slide transitions between onboarding steps
+- [x] Add animated progress dots with spring width transition
+- [x] Polish CTA button with shimmer sweep animation
+- [x] Illustration bob animation (gentle float up/down loop)

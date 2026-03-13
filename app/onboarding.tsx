@@ -1,261 +1,415 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useCallback, useState } from 'react';
 import {
-  View, Text, Pressable, StyleSheet, Dimensions, Platform,
+  View, Text, Pressable, StyleSheet, Dimensions,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, {
   useSharedValue, useAnimatedStyle, withTiming, withDelay,
-  withSpring, withSequence, interpolate, Easing, runOnJS,
+  withSpring, withSequence, withRepeat, interpolate,
+  Easing, cancelAnimation,
 } from 'react-native-reanimated';
-import Svg, { Circle, Path, Line, Polyline, Rect, Ellipse, G } from 'react-native-svg';
+import type { SharedValue } from 'react-native-reanimated';
+import Svg, {
+  Circle, Path, Line, G, Polygon, Rect,
+} from 'react-native-svg';
 import { ScreenContainer } from '@/components/screen-container';
 import { useAuthStore } from '@/lib/store';
 import { useColors } from '@/hooks/use-colors';
 import { useResponsive } from '@/hooks/use-responsive';
-import { Platform as RNPlatform } from 'react-native';
 
 const { width: W, height: H } = Dimensions.get('window');
 
-// ─── Doodle SVG Illustrations ───────────────────────────────────────────────
+// ─── Islamic Geometric Medallion ─────────────────────────────────────────────
+// An 8-pointed star / arabesque centerpiece
+function Medallion({ color, gold, size }: { color: string; gold: string; size: number }) {
+  const s = size;
+  const cx = s / 2;
+  const cy = s / 2;
+  const R = s * 0.44;
+  const r = s * 0.28;
+  const r2 = s * 0.16;
 
-function DoodleMosque({ color, size = 200 }: { color: string; size?: number }) {
-  return (
-    <Svg width={size} height={size * 0.85} viewBox="0 0 200 170">
-      {/* Ground line */}
-      <Line x1="10" y1="155" x2="190" y2="155" stroke={color} strokeWidth="2.5" strokeLinecap="round" />
-      {/* Main dome */}
-      <Path d="M70 100 Q100 40 130 100" stroke={color} strokeWidth="2.5" fill="none" strokeLinecap="round" />
-      {/* Dome base */}
-      <Line x1="70" y1="100" x2="130" y2="100" stroke={color} strokeWidth="2.5" strokeLinecap="round" />
-      {/* Minaret left */}
-      <Rect x="28" y="70" width="18" height="85" rx="2" stroke={color} strokeWidth="2" fill="none" />
-      <Path d="M28 70 Q37 50 46 70" stroke={color} strokeWidth="2" fill="none" strokeLinecap="round" />
-      <Line x1="37" y1="50" x2="37" y2="38" stroke={color} strokeWidth="2" strokeLinecap="round" />
-      <Circle cx="37" cy="36" r="3" stroke={color} strokeWidth="2" fill="none" />
-      {/* Minaret right */}
-      <Rect x="154" y="70" width="18" height="85" rx="2" stroke={color} strokeWidth="2" fill="none" />
-      <Path d="M154 70 Q163 50 172 70" stroke={color} strokeWidth="2" fill="none" strokeLinecap="round" />
-      <Line x1="163" y1="50" x2="163" y2="38" stroke={color} strokeWidth="2" strokeLinecap="round" />
-      <Circle cx="163" cy="36" r="3" stroke={color} strokeWidth="2" fill="none" />
-      {/* Main body */}
-      <Rect x="60" y="100" width="80" height="55" rx="2" stroke={color} strokeWidth="2" fill="none" />
-      {/* Door arch */}
-      <Path d="M88 155 L88 128 Q100 115 112 128 L112 155" stroke={color} strokeWidth="2" fill="none" strokeLinecap="round" />
-      {/* Windows */}
-      <Path d="M68 118 Q74 110 80 118" stroke={color} strokeWidth="1.5" fill="none" strokeLinecap="round" />
-      <Path d="M120 118 Q126 110 132 118" stroke={color} strokeWidth="1.5" fill="none" strokeLinecap="round" />
-      {/* Stars doodle */}
-      <Path d="M15 30 L17 24 L19 30 L25 30 L20 34 L22 40 L17 36 L12 40 L14 34 L9 30 Z" stroke={color} strokeWidth="1.5" fill="none" strokeLinejoin="round" />
-      <Path d="M175 20 L176.5 15 L178 20 L183 20 L179 23 L180.5 28 L176.5 25 L172.5 28 L174 23 L170 20 Z" stroke={color} strokeWidth="1.5" fill="none" strokeLinejoin="round" />
-      {/* Crescent moon */}
-      <Path d="M155 55 Q165 50 165 62 Q155 68 148 62 Q155 62 155 55 Z" stroke={color} strokeWidth="1.5" fill="none" strokeLinecap="round" />
-      {/* Decorative dots */}
-      <Circle cx="50" cy="140" r="2" stroke={color} strokeWidth="1.5" fill="none" />
-      <Circle cx="150" cy="140" r="2" stroke={color} strokeWidth="1.5" fill="none" />
-    </Svg>
-  );
-}
+  // 8-pointed star points
+  const starPoints = Array.from({ length: 8 }, (_, i) => {
+    const angle = (i * Math.PI) / 4 - Math.PI / 2;
+    const innerAngle = angle + Math.PI / 8;
+    return [
+      cx + R * Math.cos(angle),
+      cy + R * Math.sin(angle),
+      cx + r2 * Math.cos(innerAngle),
+      cy + r2 * Math.sin(innerAngle),
+    ];
+  });
+  const starPath = starPoints.map(([ox, oy, ix, iy], i) => {
+    const next = starPoints[(i + 1) % 8];
+    return `${i === 0 ? 'M' : 'L'}${ox.toFixed(2)},${oy.toFixed(2)} L${ix.toFixed(2)},${iy.toFixed(2)} L${next[0].toFixed(2)},${next[1].toFixed(2)}`;
+  }).join(' ') + ' Z';
 
-function DoodleBook({ color, size = 200 }: { color: string; size?: number }) {
-  return (
-    <Svg width={size} height={size * 0.85} viewBox="0 0 200 170">
-      {/* Open book left page */}
-      <Path d="M20 40 Q20 30 30 30 L100 30 L100 145 Q60 135 20 145 Z" stroke={color} strokeWidth="2.5" fill="none" strokeLinejoin="round" />
-      {/* Open book right page */}
-      <Path d="M180 40 Q180 30 170 30 L100 30 L100 145 Q140 135 180 145 Z" stroke={color} strokeWidth="2.5" fill="none" strokeLinejoin="round" />
-      {/* Spine */}
-      <Line x1="100" y1="30" x2="100" y2="145" stroke={color} strokeWidth="2" strokeLinecap="round" />
-      {/* Arabic text lines left page */}
-      <Line x1="35" y1="55" x2="90" y2="55" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
-      <Line x1="40" y1="68" x2="90" y2="68" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
-      <Line x1="35" y1="81" x2="85" y2="81" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
-      <Line x1="42" y1="94" x2="90" y2="94" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
-      <Line x1="35" y1="107" x2="88" y2="107" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
-      <Line x1="40" y1="120" x2="90" y2="120" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
-      {/* Arabic text lines right page */}
-      <Line x1="110" y1="55" x2="165" y2="55" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
-      <Line x1="110" y1="68" x2="160" y2="68" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
-      <Line x1="115" y1="81" x2="165" y2="81" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
-      <Line x1="110" y1="94" x2="158" y2="94" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
-      <Line x1="112" y1="107" x2="165" y2="107" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
-      <Line x1="110" y1="120" x2="160" y2="120" stroke={color} strokeWidth="1.5" strokeLinecap="round" />
-      {/* Decorative bismillah dot */}
-      <Circle cx="100" cy="50" r="4" stroke={color} strokeWidth="1.5" fill="none" />
-      {/* Floating stars */}
-      <Path d="M170 25 L171.5 20 L173 25 L178 25 L174 28 L175.5 33 L171.5 30 L167.5 33 L169 28 L165 25 Z" stroke={color} strokeWidth="1.5" fill="none" strokeLinejoin="round" />
-      <Path d="M22 25 L23 21 L24 25 L28 25 L25 28 L26 32 L23 29 L20 32 L21 28 L18 25 Z" stroke={color} strokeWidth="1.5" fill="none" strokeLinejoin="round" />
-      {/* Bookmark ribbon */}
-      <Path d="M155 30 L155 55 L162 50 L169 55 L169 30" stroke={color} strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-    </Svg>
-  );
-}
+  // 8 petal arcs
+  const petals = Array.from({ length: 8 }, (_, i) => {
+    const a = (i * Math.PI) / 4;
+    const x1 = cx + r * Math.cos(a);
+    const y1 = cy + r * Math.sin(a);
+    const x2 = cx + r * Math.cos(a + Math.PI / 4);
+    const y2 = cy + r * Math.sin(a + Math.PI / 4);
+    return `M ${x1.toFixed(2)} ${y1.toFixed(2)} Q ${cx.toFixed(2)} ${cy.toFixed(2)} ${x2.toFixed(2)} ${y2.toFixed(2)}`;
+  });
 
-function DoodleCalendar({ color, size = 200 }: { color: string; size?: number }) {
   return (
-    <Svg width={size} height={size * 0.85} viewBox="0 0 200 170">
-      {/* Calendar body */}
-      <Rect x="25" y="35" width="150" height="120" rx="8" stroke={color} strokeWidth="2.5" fill="none" />
-      {/* Header band */}
-      <Rect x="25" y="35" width="150" height="35" rx="8" stroke={color} strokeWidth="2.5" fill="none" />
-      <Line x1="25" y1="70" x2="175" y2="70" stroke={color} strokeWidth="2.5" strokeLinecap="round" />
-      {/* Rings */}
-      <Line x1="70" y1="25" x2="70" y2="50" stroke={color} strokeWidth="3" strokeLinecap="round" />
-      <Line x1="130" y1="25" x2="130" y2="50" stroke={color} strokeWidth="3" strokeLinecap="round" />
-      {/* Month label */}
-      <Line x1="75" y1="50" x2="125" y2="50" stroke={color} strokeWidth="2" strokeLinecap="round" />
-      {/* Day grid */}
-      {[0,1,2,3,4,5,6].map((col) => (
-        <Text key={col} />
+    <Svg width={s} height={s} viewBox={`0 0 ${s} ${s}`}>
+      {/* Outer ring */}
+      <Circle cx={cx} cy={cy} r={R * 1.12} stroke={color} strokeWidth="1.2" fill="none" opacity={0.25} />
+      <Circle cx={cx} cy={cy} r={R * 1.22} stroke={color} strokeWidth="0.8" fill="none" opacity={0.15} />
+      {/* 8 radial lines */}
+      {Array.from({ length: 8 }, (_, i) => {
+        const a = (i * Math.PI) / 4;
+        return (
+          <Line
+            key={i}
+            x1={(cx + r2 * Math.cos(a)).toFixed(2)}
+            y1={(cy + r2 * Math.sin(a)).toFixed(2)}
+            x2={(cx + R * 1.1 * Math.cos(a)).toFixed(2)}
+            y2={(cy + R * 1.1 * Math.sin(a)).toFixed(2)}
+            stroke={color}
+            strokeWidth="0.8"
+            opacity={0.2}
+          />
+        );
+      })}
+      {/* Inner petal arcs */}
+      {petals.map((d, i) => (
+        <Path key={i} d={d} stroke={gold} strokeWidth="1.5" fill="none" opacity={0.5} />
       ))}
-      {/* Row 1 */}
-      <Circle cx="48" cy="88" r="8" stroke={color} strokeWidth="1.5" fill="none" />
-      <Circle cx="75" cy="88" r="8" stroke={color} strokeWidth="1.5" fill="none" />
-      <Circle cx="102" cy="88" r="8" stroke={color} strokeWidth="1.5" fill="none" />
-      <Circle cx="129" cy="88" r="8" stroke={color} strokeWidth="1.5" fill="none" />
-      <Circle cx="156" cy="88" r="8" stroke={color} strokeWidth="1.5" fill="none" />
-      {/* Row 2 — highlight one */}
-      <Circle cx="48" cy="112" r="8" stroke={color} strokeWidth="1.5" fill="none" />
-      <Circle cx="75" cy="112" r="10" stroke={color} strokeWidth="2.5" fill="none" />
-      {/* Star inside highlighted */}
-      <Path d="M75 107 L76.2 110.6 L80 110.6 L77 112.8 L78.2 116.4 L75 114.2 L71.8 116.4 L73 112.8 L70 110.6 L73.8 110.6 Z" stroke={color} strokeWidth="1" fill="none" strokeLinejoin="round" />
-      <Circle cx="102" cy="112" r="8" stroke={color} strokeWidth="1.5" fill="none" />
-      <Circle cx="129" cy="112" r="8" stroke={color} strokeWidth="1.5" fill="none" />
-      <Circle cx="156" cy="112" r="8" stroke={color} strokeWidth="1.5" fill="none" />
-      {/* Row 3 */}
-      <Circle cx="48" cy="136" r="8" stroke={color} strokeWidth="1.5" fill="none" />
-      <Circle cx="75" cy="136" r="8" stroke={color} strokeWidth="1.5" fill="none" />
-      <Circle cx="102" cy="136" r="8" stroke={color} strokeWidth="1.5" fill="none" />
-      {/* Checkmark on one date */}
-      <Path d="M125 132 L128 136 L135 130" stroke={color} strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      {/* Floating elements */}
-      <Path d="M10 20 Q15 10 20 20" stroke={color} strokeWidth="1.5" fill="none" strokeLinecap="round" />
-      <Circle cx="15" cy="10" r="2" stroke={color} strokeWidth="1.5" fill="none" />
-      <Path d="M180 15 L181.5 10 L183 15 L188 15 L184 18 L185.5 23 L181.5 20 L177.5 23 L179 18 L175 15 Z" stroke={color} strokeWidth="1.5" fill="none" strokeLinejoin="round" />
+      {/* 8-pointed star */}
+      <Path d={starPath} stroke={color} strokeWidth="1.8" fill="none" opacity={0.7} />
+      {/* Inner star ring */}
+      <Circle cx={cx} cy={cy} r={r * 0.55} stroke={gold} strokeWidth="1.5" fill="none" opacity={0.6} />
+      {/* Center dot */}
+      <Circle cx={cx} cy={cy} r={4} stroke={gold} strokeWidth="2" fill="none" opacity={0.9} />
+      {/* 4 corner ornaments */}
+      {[0, 1, 2, 3].map(i => {
+        const a = (i * Math.PI) / 2 + Math.PI / 4;
+        const ox = cx + R * 1.15 * Math.cos(a);
+        const oy = cy + R * 1.15 * Math.sin(a);
+        return (
+          <G key={i}>
+            <Circle cx={ox.toFixed(2)} cy={oy.toFixed(2)} r="3.5" stroke={gold} strokeWidth="1.5" fill="none" opacity={0.5} />
+          </G>
+        );
+      })}
     </Svg>
   );
 }
 
-// ─── Animated Doodle Background ─────────────────────────────────────────────
+// ─── Doodle Illustration per slide ───────────────────────────────────────────
 
-function FloatingDoodles({ color }: { color: string }) {
-  const y1 = useSharedValue(0);
-  const y2 = useSharedValue(0);
-  const y3 = useSharedValue(0);
-  const rot1 = useSharedValue(0);
-  const rot2 = useSharedValue(0);
+function IllustrationMosque({ color, gold, size }: { color: string; gold: string; size: number }) {
+  return (
+    <Svg width={size} height={size * 0.9} viewBox="0 0 220 200">
+      {/* Ground */}
+      <Line x1="10" y1="172" x2="210" y2="172" stroke={color} strokeWidth="2.5" strokeLinecap="round" opacity={0.6} />
+      {/* Main dome */}
+      <Path d="M75 108 Q110 42 145 108" stroke={color} strokeWidth="2.8" fill="none" strokeLinecap="round" />
+      <Line x1="75" y1="108" x2="145" y2="108" stroke={color} strokeWidth="2.5" strokeLinecap="round" />
+      {/* Dome finial */}
+      <Line x1="110" y1="42" x2="110" y2="28" stroke={gold} strokeWidth="2.5" strokeLinecap="round" />
+      <Path d="M104 34 Q110 24 116 34" stroke={gold} strokeWidth="2" fill="none" strokeLinecap="round" />
+      <Circle cx="110" cy="26" r="3.5" stroke={gold} strokeWidth="2" fill="none" />
+      {/* Main body */}
+      <Rect x="65" y="108" width="90" height="64" rx="2" stroke={color} strokeWidth="2.2" fill="none" />
+      {/* Door arch */}
+      <Path d="M96 172 L96 142 Q110 127 124 142 L124 172" stroke={color} strokeWidth="2.2" fill="none" strokeLinecap="round" />
+      {/* Windows */}
+      <Path d="M73 128 Q80 118 87 128" stroke={color} strokeWidth="1.8" fill="none" strokeLinecap="round" />
+      <Path d="M133 128 Q140 118 147 128" stroke={color} strokeWidth="1.8" fill="none" strokeLinecap="round" />
+      {/* Minaret left */}
+      <Rect x="22" y="78" width="20" height="94" rx="3" stroke={color} strokeWidth="2" fill="none" />
+      <Path d="M22 78 Q32 56 42 78" stroke={color} strokeWidth="2" fill="none" strokeLinecap="round" />
+      <Line x1="32" y1="56" x2="32" y2="40" stroke={color} strokeWidth="2" strokeLinecap="round" />
+      <Circle cx="32" cy="38" r="3.5" stroke={gold} strokeWidth="2" fill="none" />
+      {/* Minaret right */}
+      <Rect x="178" y="78" width="20" height="94" rx="3" stroke={color} strokeWidth="2" fill="none" />
+      <Path d="M178 78 Q188 56 198 78" stroke={color} strokeWidth="2" fill="none" strokeLinecap="round" />
+      <Line x1="188" y1="56" x2="188" y2="40" stroke={color} strokeWidth="2" strokeLinecap="round" />
+      <Circle cx="188" cy="38" r="3.5" stroke={gold} strokeWidth="2" fill="none" />
+      {/* Crescent moon */}
+      <Path d="M168 28 Q180 22 180 38 Q168 46 160 38 Q168 38 168 28 Z" stroke={gold} strokeWidth="2" fill="none" strokeLinecap="round" />
+      {/* Stars */}
+      <Path d="M18 38 L20 30 L22 38 L30 38 L24 43 L26 51 L20 46 L14 51 L16 43 L10 38 Z" stroke={gold} strokeWidth="1.8" fill="none" strokeLinejoin="round" />
+      <Path d="M192 18 L193.5 12 L195 18 L201 18 L196.5 22 L198 28 L193.5 24 L189 28 L190.5 22 L186 18 Z" stroke={color} strokeWidth="1.5" fill="none" strokeLinejoin="round" opacity={0.5} />
+      {/* Decorative dots */}
+      <Circle cx="55" cy="155" r="2.5" stroke={color} strokeWidth="1.5" fill="none" opacity={0.4} />
+      <Circle cx="165" cy="155" r="2.5" stroke={color} strokeWidth="1.5" fill="none" opacity={0.4} />
+      <Circle cx="110" cy="155" r="2" stroke={gold} strokeWidth="1.5" fill="none" opacity={0.4} />
+    </Svg>
+  );
+}
+
+function IllustrationBook({ color, gold, size }: { color: string; gold: string; size: number }) {
+  return (
+    <Svg width={size} height={size * 0.9} viewBox="0 0 220 200">
+      {/* Left page */}
+      <Path d="M20 45 Q20 32 32 32 L110 32 L110 162 Q65 150 20 162 Z" stroke={color} strokeWidth="2.5" fill="none" strokeLinejoin="round" />
+      {/* Right page */}
+      <Path d="M200 45 Q200 32 188 32 L110 32 L110 162 Q155 150 200 162 Z" stroke={color} strokeWidth="2.5" fill="none" strokeLinejoin="round" />
+      {/* Spine shadow */}
+      <Line x1="110" y1="32" x2="110" y2="162" stroke={color} strokeWidth="2.5" strokeLinecap="round" />
+      {/* Text lines left */}
+      {[55, 70, 85, 100, 115, 130, 145].map((y, i) => (
+        <Line key={i} x1={30 + (i % 2) * 5} y1={y} x2={95 - (i % 3) * 4} y2={y} stroke={color} strokeWidth="1.5" strokeLinecap="round" opacity={0.5} />
+      ))}
+      {/* Text lines right */}
+      {[55, 70, 85, 100, 115, 130, 145].map((y, i) => (
+        <Line key={i} x1={125 + (i % 3) * 3} y1={y} x2={185 - (i % 2) * 5} y2={y} stroke={color} strokeWidth="1.5" strokeLinecap="round" opacity={0.5} />
+      ))}
+      {/* Bismillah ornament */}
+      <Circle cx="110" cy="48" r="6" stroke={gold} strokeWidth="2" fill="none" />
+      <Circle cx="110" cy="48" r="2.5" stroke={gold} strokeWidth="1.5" fill="none" />
+      {/* Bookmark */}
+      <Path d="M168 32 L168 62 L176 56 L184 62 L184 32" stroke={gold} strokeWidth="2.2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      {/* Stars */}
+      <Path d="M22 22 L23.5 16 L25 22 L31 22 L26.5 26 L28 32 L23.5 28 L19 32 L20.5 26 L16 22 Z" stroke={gold} strokeWidth="1.8" fill="none" strokeLinejoin="round" />
+      <Path d="M190 18 L191 14 L192 18 L196 18 L193 21 L194 25 L191 22 L188 25 L189 21 L186 18 Z" stroke={color} strokeWidth="1.5" fill="none" strokeLinejoin="round" opacity={0.5} />
+    </Svg>
+  );
+}
+
+function IllustrationCalendar({ color, gold, size }: { color: string; gold: string; size: number }) {
+  return (
+    <Svg width={size} height={size * 0.9} viewBox="0 0 220 200">
+      {/* Calendar body */}
+      <Rect x="22" y="40" width="176" height="140" rx="10" stroke={color} strokeWidth="2.5" fill="none" />
+      {/* Header */}
+      <Rect x="22" y="40" width="176" height="42" rx="10" stroke={color} strokeWidth="2.5" fill="none" />
+      <Line x1="22" y1="82" x2="198" y2="82" stroke={color} strokeWidth="2" strokeLinecap="round" />
+      {/* Rings */}
+      <Line x1="72" y1="28" x2="72" y2="56" stroke={color} strokeWidth="3.5" strokeLinecap="round" />
+      <Line x1="148" y1="28" x2="148" y2="56" stroke={color} strokeWidth="3.5" strokeLinecap="round" />
+      {/* Month label line */}
+      <Line x1="80" y1="58" x2="140" y2="58" stroke={color} strokeWidth="2" strokeLinecap="round" opacity={0.5} />
+      {/* Day grid — 5 rows × 5 cols */}
+      {[0, 1, 2, 3, 4].map(row =>
+        [0, 1, 2, 3, 4].map(col => {
+          const cx = 46 + col * 38;
+          const cy = 100 + row * 28;
+          const isHighlight = row === 1 && col === 2;
+          const isCheck = row === 2 && col === 3;
+          return (
+            <G key={`${row}-${col}`}>
+              {isHighlight ? (
+                <>
+                  <Circle cx={cx} cy={cy} r="12" stroke={gold} strokeWidth="2.5" fill="none" />
+                  <Path d={`M${cx} ${cy - 6} L${cx + 2.5} ${cy + 2} L${cx + 8} ${cy - 4}`} stroke={gold} strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                </>
+              ) : isCheck ? (
+                <>
+                  <Circle cx={cx} cy={cy} r="10" stroke={color} strokeWidth="1.5" fill="none" opacity={0.4} />
+                  <Path d={`M${cx - 5} ${cy} L${cx - 1} ${cy + 4} L${cx + 6} ${cy - 4}`} stroke={color} strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                </>
+              ) : (
+                <Circle cx={cx} cy={cy} r="10" stroke={color} strokeWidth="1.5" fill="none" opacity={0.3} />
+              )}
+            </G>
+          );
+        })
+      )}
+      {/* Decorative star */}
+      <Path d="M12 22 L14 14 L16 22 L24 22 L18 27 L20 35 L14 30 L8 35 L10 27 L4 22 Z" stroke={gold} strokeWidth="1.8" fill="none" strokeLinejoin="round" />
+      <Path d="M198 16 L199.5 10 L201 16 L207 16 L202.5 20 L204 26 L199.5 22 L195 26 L196.5 20 L192 16 Z" stroke={color} strokeWidth="1.5" fill="none" strokeLinejoin="round" opacity={0.5} />
+    </Svg>
+  );
+}
+
+// ─── Floating Doodle Background ───────────────────────────────────────────────
+// Dense layered Islamic geometric elements at 3 depth levels
+
+function FloatingLayer({
+  color, gold, depth, offsetY,
+}: { color: string; gold: string; depth: 1 | 2 | 3; offsetY: SharedValue<number> }) {
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateY: offsetY.value }],
+  }));
+
+  const opacity = depth === 1 ? 0.18 : depth === 2 ? 0.11 : 0.07;
+  const strokeW = depth === 1 ? 1.8 : depth === 2 ? 1.4 : 1.0;
+
+  return (
+    <Animated.View style={[StyleSheet.absoluteFillObject, style]} pointerEvents="none">
+      <Svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={StyleSheet.absoluteFillObject}>
+        {/* ── Layer 1: large corner medallions ── */}
+        {depth === 1 && (
+          <>
+            {/* Top-left 8-point star */}
+            <G opacity={opacity} transform="translate(-20, -20) rotate(22.5, 70, 70)">
+              {Array.from({ length: 8 }, (_, i) => {
+                const a = (i * Math.PI) / 4;
+                const a2 = a + Math.PI / 8;
+                const R = 55, r = 22;
+                return (
+                  <Path key={i}
+                    d={`M${(70 + R * Math.cos(a)).toFixed(1)},${(70 + R * Math.sin(a)).toFixed(1)} L${(70 + r * Math.cos(a2)).toFixed(1)},${(70 + r * Math.sin(a2)).toFixed(1)}`}
+                    stroke={color} strokeWidth={strokeW} strokeLinecap="round"
+                  />
+                );
+              })}
+              <Circle cx="70" cy="70" r="55" stroke={color} strokeWidth={strokeW * 0.6} fill="none" />
+              <Circle cx="70" cy="70" r="30" stroke={gold} strokeWidth={strokeW * 0.8} fill="none" />
+              <Circle cx="70" cy="70" r="12" stroke={color} strokeWidth={strokeW} fill="none" />
+            </G>
+            {/* Bottom-right arabesque */}
+            <G opacity={opacity} transform={`translate(${W - 80}, ${H - 80})`}>
+              <Circle cx="40" cy="40" r="38" stroke={color} strokeWidth={strokeW * 0.6} fill="none" />
+              <Circle cx="40" cy="40" r="26" stroke={gold} strokeWidth={strokeW * 0.8} fill="none" />
+              {Array.from({ length: 8 }, (_, i) => {
+                const a = (i * Math.PI) / 4;
+                return (
+                  <Line key={i}
+                    x1={(40 + 10 * Math.cos(a)).toFixed(1)} y1={(40 + 10 * Math.sin(a)).toFixed(1)}
+                    x2={(40 + 38 * Math.cos(a)).toFixed(1)} y2={(40 + 38 * Math.sin(a)).toFixed(1)}
+                    stroke={color} strokeWidth={strokeW * 0.6}
+                  />
+                );
+              })}
+              <Circle cx="40" cy="40" r="10" stroke={color} strokeWidth={strokeW} fill="none" />
+            </G>
+            {/* Mid-right crescent */}
+            <G opacity={opacity} transform={`translate(${W - 55}, ${H * 0.38})`}>
+              <Path d="M20 8 Q35 2 35 22 Q20 32 10 22 Q20 22 20 8 Z" stroke={gold} strokeWidth={strokeW * 1.2} fill="none" strokeLinecap="round" />
+              <Circle cx="38" cy="6" r="3" stroke={gold} strokeWidth={strokeW} fill="none" />
+            </G>
+          </>
+        )}
+
+        {/* ── Layer 2: mid-size geometric shapes ── */}
+        {depth === 2 && (
+          <>
+            {/* Top-right hexagon */}
+            <G opacity={opacity} transform={`translate(${W - 65}, 30)`}>
+              <Polygon points="30,0 55,15 55,45 30,60 5,45 5,15" stroke={color} strokeWidth={strokeW} fill="none" />
+              <Polygon points="30,12 45,21 45,39 30,48 15,39 15,21" stroke={gold} strokeWidth={strokeW * 0.7} fill="none" />
+              <Circle cx="30" cy="30" r="8" stroke={color} strokeWidth={strokeW} fill="none" />
+            </G>
+            {/* Mid-left diamond grid */}
+            <G opacity={opacity} transform={`translate(8, ${H * 0.42})`}>
+              {[0, 1, 2].map(row =>
+                [0, 1].map(col => (
+                  <G key={`${row}-${col}`} transform={`translate(${col * 28}, ${row * 28})`}>
+                    <Polygon points="14,0 28,14 14,28 0,14" stroke={color} strokeWidth={strokeW * 0.8} fill="none" />
+                  </G>
+                ))
+              )}
+            </G>
+            {/* Bottom-left star */}
+            <G opacity={opacity} transform={`translate(15, ${H - 110})`}>
+              <Path d="M25 0 L29 12 L42 12 L32 20 L36 32 L25 24 L14 32 L18 20 L8 12 L21 12 Z" stroke={gold} strokeWidth={strokeW} fill="none" strokeLinejoin="round" />
+            </G>
+            {/* Dot grid top-center */}
+            <G opacity={opacity * 0.8} transform={`translate(${W / 2 - 35}, 18)`}>
+              {[0, 1, 2, 3].map(row =>
+                [0, 1, 2, 3, 4].map(col => (
+                  <Circle key={`${row}-${col}`} cx={col * 16} cy={row * 16} r="2" stroke={color} strokeWidth={strokeW * 0.8} fill="none" />
+                ))
+              )}
+            </G>
+          </>
+        )}
+
+        {/* ── Layer 3: fine detail / texture ── */}
+        {depth === 3 && (
+          <>
+            {/* Wavy lines bottom */}
+            <G opacity={opacity} transform={`translate(0, ${H - 55})`}>
+              <Path d={`M0 20 Q${W * 0.1} 5 ${W * 0.2} 20 Q${W * 0.3} 35 ${W * 0.4} 20 Q${W * 0.5} 5 ${W * 0.6} 20 Q${W * 0.7} 35 ${W * 0.8} 20 Q${W * 0.9} 5 ${W} 20`} stroke={color} strokeWidth={strokeW} fill="none" strokeLinecap="round" />
+            </G>
+            {/* Small scattered stars */}
+            {[
+              [W * 0.15, H * 0.12],
+              [W * 0.82, H * 0.22],
+              [W * 0.08, H * 0.65],
+              [W * 0.9, H * 0.6],
+              [W * 0.5, H * 0.08],
+            ].map(([x, y], i) => (
+              <G key={i} opacity={opacity * 1.2} transform={`translate(${x - 8}, ${y - 8})`}>
+                <Path d="M8 0 L9.5 5.5 L15 5.5 L10.5 9 L12 14.5 L8 11 L4 14.5 L5.5 9 L1 5.5 L6.5 5.5 Z" stroke={i % 2 === 0 ? gold : color} strokeWidth={strokeW} fill="none" strokeLinejoin="round" />
+              </G>
+            ))}
+            {/* Thin concentric circles mid */}
+            <G opacity={opacity * 0.7} transform={`translate(${W * 0.12}, ${H * 0.25})`}>
+              <Circle cx="0" cy="0" r="18" stroke={color} strokeWidth={strokeW * 0.6} fill="none" />
+              <Circle cx="0" cy="0" r="12" stroke={color} strokeWidth={strokeW * 0.5} fill="none" />
+              <Circle cx="0" cy="0" r="6" stroke={gold} strokeWidth={strokeW * 0.8} fill="none" />
+            </G>
+            <G opacity={opacity * 0.7} transform={`translate(${W * 0.88}, ${H * 0.72})`}>
+              <Circle cx="0" cy="0" r="16" stroke={color} strokeWidth={strokeW * 0.6} fill="none" />
+              <Circle cx="0" cy="0" r="10" stroke={gold} strokeWidth={strokeW * 0.5} fill="none" />
+            </G>
+          </>
+        )}
+      </Svg>
+    </Animated.View>
+  );
+}
+
+// ─── Shimmer Button ───────────────────────────────────────────────────────────
+
+function ShimmerButton({
+  label, onPress, color, textColor, fs: fontSize,
+}: { label: string; onPress: () => void; color: string; textColor: string; fs: (n: number) => number }) {
+  const shimmer = useSharedValue(-1);
 
   useEffect(() => {
-    const animate = () => {
-      y1.value = withSequence(
-        withTiming(-12, { duration: 2800, easing: Easing.inOut(Easing.sin) }),
-        withTiming(0, { duration: 2800, easing: Easing.inOut(Easing.sin) }),
-      );
-      y2.value = withSequence(
-        withDelay(600, withTiming(-10, { duration: 3200, easing: Easing.inOut(Easing.sin) })),
-        withDelay(600, withTiming(0, { duration: 3200, easing: Easing.inOut(Easing.sin) })),
-      );
-      y3.value = withSequence(
-        withDelay(1200, withTiming(-8, { duration: 2600, easing: Easing.inOut(Easing.sin) })),
-        withDelay(1200, withTiming(0, { duration: 2600, easing: Easing.inOut(Easing.sin) })),
-      );
-      rot1.value = withSequence(
-        withTiming(8, { duration: 3000, easing: Easing.inOut(Easing.sin) }),
-        withTiming(-8, { duration: 3000, easing: Easing.inOut(Easing.sin) }),
-        withTiming(0, { duration: 3000, easing: Easing.inOut(Easing.sin) }),
-      );
-      rot2.value = withSequence(
-        withDelay(800, withTiming(-6, { duration: 2800, easing: Easing.inOut(Easing.sin) })),
-        withDelay(800, withTiming(6, { duration: 2800, easing: Easing.inOut(Easing.sin) })),
-        withDelay(800, withTiming(0, { duration: 2800, easing: Easing.inOut(Easing.sin) })),
-      );
-    };
-    animate();
-    const interval = setInterval(animate, 9000);
-    return () => clearInterval(interval);
+    shimmer.value = withRepeat(
+      withSequence(
+        withDelay(2000, withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) })),
+        withTiming(-1, { duration: 0 }),
+      ),
+      -1,
+      false,
+    );
+    return () => cancelAnimation(shimmer);
   }, []);
 
-  const a1 = useAnimatedStyle(() => ({
-    transform: [{ translateY: y1.value }, { rotate: `${rot1.value}deg` }],
+  const shimmerStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: interpolate(shimmer.value, [-1, 1], [-200, 200]) }],
+    opacity: interpolate(shimmer.value, [-1, -0.5, 0, 0.5, 1], [0, 0.3, 0.5, 0.3, 0]),
   }));
-  const a2 = useAnimatedStyle(() => ({
-    transform: [{ translateY: y2.value }, { rotate: `${rot2.value}deg` }],
-  }));
-  const a3 = useAnimatedStyle(() => ({
-    transform: [{ translateY: y3.value }],
-  }));
-
-  const opacity = 0.12;
 
   return (
-    <View style={StyleSheet.absoluteFillObject} pointerEvents="none">
-      {/* Top-left crescent */}
-      <Animated.View style={[{ position: 'absolute', top: 40, left: -10, opacity }, a1]}>
-        <Svg width={80} height={80} viewBox="0 0 80 80">
-          <Path d="M50 15 Q65 10 65 40 Q65 70 50 65 Q65 55 60 40 Q55 25 50 15 Z" stroke={color} strokeWidth="2" fill="none" strokeLinecap="round" />
-        </Svg>
-      </Animated.View>
-      {/* Top-right star */}
-      <Animated.View style={[{ position: 'absolute', top: 60, right: 20, opacity }, a2]}>
-        <Svg width={50} height={50} viewBox="0 0 50 50">
-          <Path d="M25 5 L28 18 L42 18 L31 27 L35 40 L25 32 L15 40 L19 27 L8 18 L22 18 Z" stroke={color} strokeWidth="2" fill="none" strokeLinejoin="round" />
-        </Svg>
-      </Animated.View>
-      {/* Mid-left geometric */}
-      <Animated.View style={[{ position: 'absolute', top: H * 0.3, left: 15, opacity }, a3]}>
-        <Svg width={60} height={60} viewBox="0 0 60 60">
-          <Path d="M30 5 L55 20 L55 40 L30 55 L5 40 L5 20 Z" stroke={color} strokeWidth="1.8" fill="none" strokeLinejoin="round" />
-          <Path d="M30 15 L45 23 L45 37 L30 45 L15 37 L15 23 Z" stroke={color} strokeWidth="1.5" fill="none" strokeLinejoin="round" />
-        </Svg>
-      </Animated.View>
-      {/* Mid-right dots pattern */}
-      <Animated.View style={[{ position: 'absolute', top: H * 0.35, right: 10, opacity }, a1]}>
-        <Svg width={50} height={50} viewBox="0 0 50 50">
-          {[0,1,2,3,4].map(row => [0,1,2].map(col => (
-            <Circle key={`${row}-${col}`} cx={10 + col * 15} cy={10 + row * 10} r="2.5" stroke={color} strokeWidth="1.5" fill="none" />
-          )))}
-        </Svg>
-      </Animated.View>
-      {/* Bottom-left wave */}
-      <Animated.View style={[{ position: 'absolute', bottom: 120, left: 5, opacity }, a2]}>
-        <Svg width={70} height={40} viewBox="0 0 70 40">
-          <Path d="M5 20 Q15 5 25 20 Q35 35 45 20 Q55 5 65 20" stroke={color} strokeWidth="2" fill="none" strokeLinecap="round" />
-        </Svg>
-      </Animated.View>
-      {/* Bottom-right arabesque */}
-      <Animated.View style={[{ position: 'absolute', bottom: 100, right: 5, opacity }, a3]}>
-        <Svg width={65} height={65} viewBox="0 0 65 65">
-          <Circle cx="32" cy="32" r="28" stroke={color} strokeWidth="1.5" fill="none" />
-          <Circle cx="32" cy="32" r="18" stroke={color} strokeWidth="1.5" fill="none" />
-          <Circle cx="32" cy="32" r="8" stroke={color} strokeWidth="1.5" fill="none" />
-          <Line x1="32" y1="4" x2="32" y2="60" stroke={color} strokeWidth="1" strokeLinecap="round" />
-          <Line x1="4" y1="32" x2="60" y2="32" stroke={color} strokeWidth="1" strokeLinecap="round" />
-          <Line x1="12" y1="12" x2="52" y2="52" stroke={color} strokeWidth="1" strokeLinecap="round" />
-          <Line x1="52" y1="12" x2="12" y2="52" stroke={color} strokeWidth="1" strokeLinecap="round" />
-        </Svg>
-      </Animated.View>
-    </View>
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.nextBtn,
+        { backgroundColor: color, transform: [{ scale: pressed ? 0.97 : 1 }], opacity: pressed ? 0.9 : 1 },
+      ]}
+    >
+      {/* Shimmer overlay */}
+      <Animated.View style={[styles.shimmerOverlay, shimmerStyle]} />
+      <Text style={[styles.nextBtnText, { color: textColor, fontSize: fontSize(16) }]}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
-// ─── Slide Content ───────────────────────────────────────────────────────────
+// ─── Slide Data ───────────────────────────────────────────────────────────────
 
 const STEPS = [
   {
-    Illustration: DoodleMosque,
-    title: 'السلسلة القادرية',
-    titleEn: 'The Qadiri Silsila',
-    description: 'Connect with the blessed spiritual lineage of Sheikh Dawood Qadiri — a chain of light stretching back to the Prophet ﷺ.',
+    Illustration: IllustrationMosque,
+    arabicTitle: 'السلسلة القادرية',
+    title: 'The Qadiri Silsila',
+    description: 'A blessed chain of light stretching from Sheikh Dawood Qadiri back to the Prophet ﷺ — connecting heart to heart across centuries.',
   },
   {
-    Illustration: DoodleBook,
-    title: 'الأذكار والأدعية',
-    titleEn: 'Duas & Daily Wird',
-    description: 'Access the complete Shajra Tayyiba, Darood Ghawthiyya, Panch Ganj Qadiri, and all daily wazaif — in Arabic, Urdu, and English.',
+    Illustration: IllustrationBook,
+    arabicTitle: 'الأذكار والأدعية',
+    title: 'Duas & Daily Wird',
+    description: 'The complete Shajra Tayyiba, Darood Ghawthiyya, Panch Ganj Qadiri, and all daily wazaif — in Arabic, Urdu, and English.',
   },
   {
-    Illustration: DoodleCalendar,
-    title: 'طلب الملاقات',
-    titleEn: 'Request a Mulaqat',
+    Illustration: IllustrationCalendar,
+    arabicTitle: 'طلب الملاقات',
+    title: 'Request a Mulaqat',
     description: 'Book a personal meeting with the Sheikh. Browse available time slots and request your Mulaqat in just a few taps.',
   },
 ];
@@ -270,62 +424,95 @@ export default function OnboardingScreen() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isTransitioning, setIsTransitioning] = useState(false);
 
-  // Per-slide animation values
-  const slideOpacity = useSharedValue(1);
-  const slideY = useSharedValue(0);
-  const illustrationScale = useSharedValue(1);
-  const illustrationRotate = useSharedValue(0);
+  // Layer parallax offsets
+  const layer1Y = useSharedValue(0);
+  const layer2Y = useSharedValue(0);
+  const layer3Y = useSharedValue(0);
 
   // Entry animation
   const entryOpacity = useSharedValue(0);
-  const entryY = useSharedValue(30);
+  const entryY = useSharedValue(40);
+
+  // Medallion animation
+  const medallionScale = useSharedValue(0.6);
+  const medallionOpacity = useSharedValue(0);
+  const medallionRotate = useSharedValue(-15);
+
+  // Slide content animation
+  const slideOpacity = useSharedValue(1);
+  const slideY = useSharedValue(0);
+
+  // Illustration bob
+  const illustrationY = useSharedValue(0);
+  const illustrationScale = useSharedValue(1);
 
   useEffect(() => {
-    entryOpacity.value = withTiming(1, { duration: 600, easing: Easing.out(Easing.cubic) });
-    entryY.value = withTiming(0, { duration: 600, easing: Easing.out(Easing.cubic) });
-    // Illustration gentle bob
-    illustrationScale.value = withSequence(
-      withTiming(1.04, { duration: 2000, easing: Easing.inOut(Easing.sin) }),
-      withTiming(1, { duration: 2000, easing: Easing.inOut(Easing.sin) }),
+    // Entry
+    entryOpacity.value = withTiming(1, { duration: 700, easing: Easing.out(Easing.cubic) });
+    entryY.value = withTiming(0, { duration: 700, easing: Easing.out(Easing.cubic) });
+
+    // Medallion reveal
+    medallionOpacity.value = withDelay(200, withTiming(1, { duration: 800, easing: Easing.out(Easing.cubic) }));
+    medallionScale.value = withDelay(200, withSpring(1, { damping: 12, stiffness: 100 }));
+    medallionRotate.value = withDelay(200, withTiming(0, { duration: 1000, easing: Easing.out(Easing.cubic) }));
+
+    // Parallax float loops
+    layer1Y.value = withRepeat(
+      withSequence(
+        withTiming(-14, { duration: 4000, easing: Easing.inOut(Easing.sin) }),
+        withTiming(0, { duration: 4000, easing: Easing.inOut(Easing.sin) }),
+      ), -1, true,
     );
-  }, []);
+    layer2Y.value = withDelay(800, withRepeat(
+      withSequence(
+        withTiming(-9, { duration: 5200, easing: Easing.inOut(Easing.sin) }),
+        withTiming(0, { duration: 5200, easing: Easing.inOut(Easing.sin) }),
+      ), -1, true,
+    ));
+    layer3Y.value = withDelay(1600, withRepeat(
+      withSequence(
+        withTiming(-6, { duration: 3600, easing: Easing.inOut(Easing.sin) }),
+        withTiming(0, { duration: 3600, easing: Easing.inOut(Easing.sin) }),
+      ), -1, true,
+    ));
 
-  // Illustration bob loop
-  useEffect(() => {
-    const bob = () => {
-      illustrationScale.value = withSequence(
-        withTiming(1.04, { duration: 2000, easing: Easing.inOut(Easing.sin) }),
-        withTiming(1, { duration: 2000, easing: Easing.inOut(Easing.sin) }),
-      );
+    // Illustration bob
+    illustrationY.value = withRepeat(
+      withSequence(
+        withTiming(-10, { duration: 2600, easing: Easing.inOut(Easing.sin) }),
+        withTiming(0, { duration: 2600, easing: Easing.inOut(Easing.sin) }),
+      ), -1, true,
+    );
+
+    return () => {
+      cancelAnimation(layer1Y);
+      cancelAnimation(layer2Y);
+      cancelAnimation(layer3Y);
+      cancelAnimation(illustrationY);
     };
-    const interval = setInterval(bob, 4200);
-    return () => clearInterval(interval);
   }, []);
 
-  const transitionToNext = useCallback((nextIndex: number) => {
+  const transitionToSlide = useCallback((nextIndex: number) => {
     if (isTransitioning) return;
     setIsTransitioning(true);
 
-    // Slide out current
-    slideOpacity.value = withTiming(0, { duration: 220, easing: Easing.in(Easing.cubic) });
-    slideY.value = withTiming(-20, { duration: 220, easing: Easing.in(Easing.cubic) });
+    slideOpacity.value = withTiming(0, { duration: 200, easing: Easing.in(Easing.cubic) });
+    slideY.value = withTiming(-16, { duration: 200, easing: Easing.in(Easing.cubic) });
+    illustrationScale.value = withTiming(0.88, { duration: 200 });
 
     setTimeout(() => {
       setCurrentIndex(nextIndex);
-      slideY.value = 30;
-      slideOpacity.value = withTiming(1, { duration: 280, easing: Easing.out(Easing.cubic) });
-      slideY.value = withTiming(0, { duration: 280, easing: Easing.out(Easing.cubic) });
-      illustrationScale.value = withSequence(
-        withTiming(0.92, { duration: 0 }),
-        withSpring(1, { damping: 14, stiffness: 180 }),
-      );
+      slideY.value = 24;
+      slideOpacity.value = withTiming(1, { duration: 300, easing: Easing.out(Easing.cubic) });
+      slideY.value = withTiming(0, { duration: 300, easing: Easing.out(Easing.cubic) });
+      illustrationScale.value = withSpring(1, { damping: 13, stiffness: 160 });
       setIsTransitioning(false);
-    }, 230);
+    }, 210);
   }, [isTransitioning]);
 
   const handleNext = async () => {
     if (currentIndex < STEPS.length - 1) {
-      transitionToNext(currentIndex + 1);
+      transitionToSlide(currentIndex + 1);
     } else {
       await setHasSeenOnboarding();
       router.replace('/(auth)/sign-in' as any);
@@ -337,51 +524,58 @@ export default function OnboardingScreen() {
     router.replace('/(auth)/sign-in' as any);
   };
 
+  // Animated styles
   const entryStyle = useAnimatedStyle(() => ({
     opacity: entryOpacity.value,
     transform: [{ translateY: entryY.value }],
   }));
-
+  const medallionStyle = useAnimatedStyle(() => ({
+    opacity: medallionOpacity.value,
+    transform: [
+      { scale: medallionScale.value },
+      { rotate: `${medallionRotate.value}deg` },
+    ],
+  }));
   const slideStyle = useAnimatedStyle(() => ({
     opacity: slideOpacity.value,
     transform: [{ translateY: slideY.value }],
   }));
-
   const illustrationStyle = useAnimatedStyle(() => ({
     transform: [
+      { translateY: illustrationY.value },
       { scale: illustrationScale.value },
-      { rotate: `${illustrationRotate.value}deg` },
     ],
   }));
 
   const step = STEPS[currentIndex];
   const { Illustration } = step;
-  const illustrationSize = Math.min(W * 0.62, 240);
-  const doodleColor = colors.primary;
+  const illustrationSize = Math.min(W * 0.58, 220);
+  const medallionSize = Math.min(W * 0.52, 200);
 
   return (
     <ScreenContainer
       edges={['top', 'bottom', 'left', 'right']}
       containerClassName="bg-background"
     >
-      {/* Floating doodle background */}
-      <FloatingDoodles color={doodleColor} />
+      {/* ── Parallax doodle layers ── */}
+      <FloatingLayer color={colors.primary} gold={colors.accent} depth={3} offsetY={layer3Y} />
+      <FloatingLayer color={colors.primary} gold={colors.accent} depth={2} offsetY={layer2Y} />
+      <FloatingLayer color={colors.primary} gold={colors.accent} depth={1} offsetY={layer1Y} />
 
       <Animated.View style={[styles.root, entryStyle]}>
 
-        {/* Top bar */}
+        {/* ── Top bar ── */}
         <View style={[styles.topBar, { paddingHorizontal: hPad }]}>
-          {/* Step indicator */}
-          <View style={styles.stepPills}>
+          <View style={styles.stepDots}>
             {STEPS.map((_, i) => (
-              <View
+              <Animated.View
                 key={i}
                 style={[
-                  styles.pill,
+                  styles.dot,
                   {
                     backgroundColor: i <= currentIndex ? colors.primary : colors.border,
                     width: i === currentIndex ? 28 : 8,
-                    opacity: i < currentIndex ? 0.5 : 1,
+                    opacity: i < currentIndex ? 0.45 : 1,
                   },
                 ]}
               />
@@ -389,55 +583,56 @@ export default function OnboardingScreen() {
           </View>
           <Pressable
             onPress={handleSkip}
-            style={({ pressed }) => [styles.skipBtn, pressed && { opacity: 0.5 }]}
+            style={({ pressed }) => [styles.skipBtn, { opacity: pressed ? 0.45 : 1 }]}
           >
             <Text style={[styles.skipText, { color: colors.muted, fontSize: fs(14) }]}>Skip</Text>
           </Pressable>
         </View>
 
-        {/* Illustration area */}
-        <View style={styles.illustrationWrap}>
-          <Animated.View style={[illustrationStyle]}>
-            <Illustration color={doodleColor} size={illustrationSize} />
+        {/* ── Medallion + Illustration ── */}
+        <View style={styles.heroArea}>
+          {/* Background medallion */}
+          <Animated.View style={[styles.medallionWrap, medallionStyle]}>
+            <Medallion color={colors.primary} gold={colors.accent} size={medallionSize} />
+          </Animated.View>
+          {/* Foreground illustration */}
+          <Animated.View style={[styles.illustrationWrap, illustrationStyle]}>
+            <Illustration color={colors.primary} gold={colors.accent} size={illustrationSize} />
           </Animated.View>
         </View>
 
-        {/* Text content */}
-        <Animated.View style={[styles.textWrap, { paddingHorizontal: hPad }, slideStyle]}>
-          <Text style={[styles.arabicTitle, { color: colors.primary, fontSize: fs(28) }]}>
-            {step.title}
+        {/* ── Slide content ── */}
+        <Animated.View style={[styles.contentWrap, { paddingHorizontal: hPad }, slideStyle]}>
+          {/* Decorative rule */}
+          <View style={styles.ruleRow}>
+            <View style={[styles.rule, { backgroundColor: colors.accent }]} />
+            <View style={[styles.ruleDot, { backgroundColor: colors.accent }]} />
+            <View style={[styles.rule, { backgroundColor: colors.accent }]} />
+          </View>
+
+          <Text style={[styles.arabicTitle, { color: colors.primary, fontSize: fs(30) }]}>
+            {step.arabicTitle}
           </Text>
-          <Text style={[styles.engTitle, { color: colors.foreground, fontSize: fs(20) }]}>
-            {step.titleEn}
+          <Text style={[styles.engTitle, { color: colors.foreground, fontSize: fs(21) }]}>
+            {step.title}
           </Text>
           <Text style={[styles.description, { color: colors.muted, fontSize: fs(15) }]}>
             {step.description}
           </Text>
         </Animated.View>
 
-        {/* Bottom actions */}
+        {/* ── Bottom actions ── */}
         <View style={[styles.bottomWrap, { paddingHorizontal: hPad }]}>
-          {/* Next / Get Started button */}
-          <Pressable
+          <ShimmerButton
+            label={currentIndex === STEPS.length - 1 ? 'Get Started  →' : 'Continue  →'}
             onPress={handleNext}
-            style={({ pressed }) => [
-              styles.nextBtn,
-              {
-                backgroundColor: colors.primary,
-                opacity: pressed ? 0.85 : 1,
-                transform: [{ scale: pressed ? 0.97 : 1 }],
-              },
-            ]}
-          >
-            <Text style={[styles.nextBtnText, { color: '#FFFFFF', fontSize: fs(16) }]}>
-              {currentIndex === STEPS.length - 1 ? 'Get Started  →' : 'Continue  →'}
-            </Text>
-          </Pressable>
-
-          {/* Already have account */}
+            color={colors.primary}
+            textColor="#FFFFFF"
+            fs={fs}
+          />
           <Pressable
             onPress={() => router.push('/(auth)/sign-in' as any)}
-            style={({ pressed }) => [styles.signInLink, pressed && { opacity: 0.5 }]}
+            style={({ pressed }) => [styles.signInLink, { opacity: pressed ? 0.5 : 1 }]}
           >
             <Text style={[styles.signInText, { color: colors.muted, fontSize: fs(13) }]}>
               Already have an account?{' '}
@@ -457,53 +652,87 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: 8,
-    paddingBottom: 8,
+    paddingTop: 10,
+    paddingBottom: 6,
   },
-  stepPills: { flexDirection: 'row', gap: 6, alignItems: 'center' },
-  pill: { height: 8, borderRadius: 4 },
+  stepDots: { flexDirection: 'row', gap: 6, alignItems: 'center' },
+  dot: { height: 8, borderRadius: 4 },
   skipBtn: { paddingVertical: 8, paddingLeft: 16 },
   skipText: { fontWeight: '500' },
-  illustrationWrap: {
+
+  heroArea: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 16,
+    position: 'relative',
   },
-  textWrap: {
+  medallionWrap: {
+    position: 'absolute',
+    alignItems: 'center',
+    justifyContent: 'center',
+    opacity: 0.55,
+  },
+  illustrationWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  contentWrap: {
     alignItems: 'center',
     gap: 10,
-    paddingBottom: 32,
+    paddingBottom: 28,
   },
+  ruleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 4,
+  },
+  rule: { flex: 1, height: 1, maxWidth: 60, borderRadius: 1, opacity: 0.5 },
+  ruleDot: { width: 5, height: 5, borderRadius: 2.5, opacity: 0.7 },
+
   arabicTitle: {
-    fontWeight: '700',
+    fontWeight: '800',
     textAlign: 'center',
     letterSpacing: 0.5,
     writingDirection: 'rtl',
+    lineHeight: 42,
   },
   engTitle: {
     fontWeight: '700',
     textAlign: 'center',
-    letterSpacing: -0.3,
+    letterSpacing: -0.4,
+    lineHeight: 28,
   },
   description: {
     textAlign: 'center',
-    lineHeight: 22,
+    lineHeight: 23,
     maxWidth: 320,
+    opacity: 0.85,
   },
+
   bottomWrap: {
-    paddingBottom: 32,
-    gap: 16,
+    paddingBottom: 36,
+    gap: 14,
   },
   nextBtn: {
-    height: 54,
-    borderRadius: 14,
+    height: 56,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  shimmerOverlay: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    width: 80,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 40,
   },
   nextBtnText: {
     fontWeight: '700',
-    letterSpacing: 0.2,
+    letterSpacing: 0.3,
   },
   signInLink: { alignItems: 'center', paddingVertical: 4 },
   signInText: { textAlign: 'center' },
