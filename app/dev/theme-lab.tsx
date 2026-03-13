@@ -49,8 +49,10 @@ export default function ThemeLabScreen() {
       activeText: SchemeColors[scheme].background,
     });
     return {
-      light: build("light"),
-      dark: build("dark"),
+      light:    build("light"),
+      dark:     build("dark"),
+      desert:   build("desert"),
+      midnight: build("midnight"),
     };
   }, []);
 
@@ -59,7 +61,7 @@ export default function ThemeLabScreen() {
       <ScrollView className="flex-1">
         <View className="gap-4 pb-8">
           <View className="flex-row gap-2">
-            {(["light", "dark"] as ColorScheme[]).map((scheme) => (
+            {(["light", "dark", "desert", "midnight"] as ColorScheme[]).map((scheme) => (
               <Pressable
                 key={scheme}
                 style={[
@@ -91,7 +93,7 @@ export default function ThemeLabScreen() {
                     },
                   ]}
                 >
-                  {scheme === "light" ? "Light preview" : "Dark preview"}
+                  {scheme.charAt(0).toUpperCase() + scheme.slice(1)}
                 </Text>
                 <Text
                   style={[

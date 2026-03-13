@@ -254,3 +254,16 @@
 - [x] Fix app name in app.config.ts (was already Silsila - only the splash screen code was wrong)
 - [x] Fix loading/splash screen UI: replaced PureProfile letter logo with Silsila Islamic geometric medallion
 - [x] Remove all PureProfile references from visible UI (app/index.tsx)
+
+## Two New Themes
+
+- [x] Design "Desert Gold" warm theme palette (sand/amber/parchment tones)
+- [x] Design "Midnight Ink" deep dark theme palette (near-black, teal primary, violet accent)
+- [x] Extend theme.config.js to support 4 named themes (light, dark, desert, midnight)
+- [x] Extend theme.config.d.ts typings for desert/midnight keys
+- [x] Extend lib/_core/theme.ts: ColorScheme type, THEME_META, SchemeColors, Colors for all 4 themes
+- [x] Update constants/theme.ts to re-export THEME_META
+- [x] Update ThemeProvider to handle 4 theme values and persist via AsyncStorage
+- [x] Update Settings screen with a 2x2 visual theme picker grid with color swatches and active tick
+- [x] Fix app/dev/theme-lab.tsx to support all 4 themes
+- [x] Verify all screens render correctly with new themes (TypeScript: 0 errors, Tests: 22/22)

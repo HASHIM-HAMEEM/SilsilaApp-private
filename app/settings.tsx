@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ScrollView, View, Text, Switch, Pressable, Linking, StyleSheet, Alert } from 'react-native';
+import { THEME_META, SchemeColors, type ColorScheme } from '@/constants/theme';
 import { useRouter } from 'expo-router';
 import { ScreenContainer } from '@/components/screen-container';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -74,7 +75,7 @@ export default function SettingsScreen() {
   const [notifEvents,  setNotifEvents]  = useState(true);
   const [notifGeneral, setNotifGeneral] = useState(false);
 
-  const isDark = scheme === 'dark';
+  const THEMES: ColorScheme[] = ['light', 'dark', 'desert', 'midnight'];
 
   const openLink = async (url: string, label: string) => {
     const ok = await Linking.canOpenURL(url);
@@ -104,14 +105,43 @@ export default function SettingsScreen() {
         {/* ── Appearance ── */}
         <View style={styles.section}>
           <Text style={[styles.sectionLabel, { color: colors.muted }]}>APPEARANCE</Text>
-          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <SwitchRow
-              label="Dark Mode"
-              subtitle="Switch between light and dark theme"
-              value={isDark}
-              onChange={val => setColorScheme(val ? 'dark' : 'light')}
-              colors={colors}
-            />
+          <View style={styles.themeGrid}>
+            {THEMES.map((t) => {
+              const meta = THEME_META[t];
+              const pal = SchemeColors[t];
+              const isActive = scheme === t;
+              return (
+                <Pressable
+                  key={t}
+                  onPress={() => setColorScheme(t)}
+                  style={[styles.themeCard, {
+                    backgroundColor: pal.surface,
+                    borderColor: isActive ? pal.primary : pal.border,
+                    borderWidth: isActive ? 2 : 1,
+                  }]}
+                >
+                  {/* Swatch row */}
+                  <View style={styles.swatchRow}>
+                    <View style={[styles.swatch, { backgroundColor: pal.background }]} />
+                    <View style={[styles.swatch, { backgroundColor: pal.primary }]} />
+                    <View style={[styles.swatch, { backgroundColor: pal.accent }]} />
+                  </View>
+                  {/* Labels */}
+                  <Text style={[styles.themeCardLabel, { color: pal.foreground }]} numberOfLines={1}>
+                    {meta.label}
+                  </Text>
+                  <Text style={[styles.themeCardSub, { color: pal.muted }]} numberOfLines={2}>
+                    {meta.description}
+                  </Text>
+                  {/* Active tick */}
+                  {isActive && (
+                    <View style={[styles.activeTick, { backgroundColor: pal.primary }]}>
+                      <Text style={{ color: pal.background, fontSize: 9, fontWeight: '700' }}>✓</Text>
+                    </View>
+                  )}
+                </Pressable>
+              );
+            })}
           </View>
         </View>
 
@@ -219,4 +249,20 @@ const styles = StyleSheet.create({
   rowDivider: { height: StyleSheet.hairlineWidth, marginLeft: 14 },
 
   bottomSpacer: { height: 16 },
+
+  // Theme picker
+  themeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  themeCard: {
+    width: '47%', borderRadius: 12, padding: 12,
+    overflow: 'hidden', position: 'relative',
+  },
+  swatchRow: { flexDirection: 'row', gap: 5, marginBottom: 10 },
+  swatch: { flex: 1, height: 28, borderRadius: 6 },
+  themeCardLabel: { fontSize: 13, fontWeight: '700', letterSpacing: -0.2, marginBottom: 2 },
+  themeCardSub: { fontSize: 11, lineHeight: 15 },
+  activeTick: {
+    position: 'absolute', top: 8, right: 8,
+    width: 18, height: 18, borderRadius: 9,
+    alignItems: 'center', justifyContent: 'center',
+  },
 });
