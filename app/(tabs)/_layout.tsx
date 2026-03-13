@@ -58,7 +58,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="book"
         options={{
-          title: 'Book',
+          title: "Mulaqat",
           tabBarIcon: ({ color }) => <TabBarIcon name="plus.circle.fill" color={color} size={28} />,
         }}
       />

@@ -1,4 +1,4 @@
-import type {
+import {
   User,
   ProfileContent,
   PDFDocument,
@@ -13,9 +13,9 @@ export const SEED_USERS: User[] = [
   {
     id: 'admin-001',
     role: 'admin',
-    fullName: 'Dr. Sarah Mitchell',
-    email: 'admin@pureprofile.com',
-    phone: '+1 (555) 000-0001',
+    fullName: 'Sheikh Dawood Qadiri',
+    email: 'admin@silsila.app',
+    phone: '+92 300 0000001',
     avatarUrl: undefined,
     createdAt: '2024-01-01T00:00:00Z',
     updatedAt: '2024-01-01T00:00:00Z',
@@ -23,18 +23,18 @@ export const SEED_USERS: User[] = [
   {
     id: 'user-001',
     role: 'user',
-    fullName: 'James Carter',
-    email: 'james@example.com',
-    phone: '+1 (555) 123-4567',
+    fullName: 'Abdullah Ahmed',
+    email: 'abdullah@example.com',
+    phone: '+92 300 1234567',
     createdAt: '2024-06-01T00:00:00Z',
     updatedAt: '2024-06-01T00:00:00Z',
   },
   {
     id: 'user-002',
     role: 'user',
-    fullName: 'Amelia Torres',
-    email: 'amelia@example.com',
-    phone: '+1 (555) 987-6543',
+    fullName: 'Muhammad Usman',
+    email: 'usman@example.com',
+    phone: '+92 321 9876543',
     createdAt: '2024-07-15T00:00:00Z',
     updatedAt: '2024-07-15T00:00:00Z',
   },
@@ -42,33 +42,32 @@ export const SEED_USERS: User[] = [
 
 export const SEED_PROFILE: ProfileContent = {
   id: 'profile-001',
-  fullName: 'Dr. Sarah Mitchell',
-  title: 'Executive Coach & Leadership Consultant',
-  shortBio: 'Helping leaders and organizations unlock their full potential through evidence-based coaching and strategic consulting.',
-  longBio: `With over 15 years of experience working with Fortune 500 executives and emerging leaders, Dr. Sarah Mitchell brings a unique blend of academic rigor and real-world insight to every engagement.
+  fullName: 'Sheikh Dawood Qadiri',
+  title: 'Pir-e-Tariqat — Silsila Aliyya Qadiriyya Radawiyya Nuriyya',
+  shortBio: 'Spiritual guide and scholar of the Qadiriyya Sufi order, carrying the blessed chain of the Ghawth al-Azam Shaykh Abd al-Qadir al-Jilani رضی اللہ عنہ.',
+  longBio: `Sheikh Dawood Qadiri (دامت برکاتہم العالیہ) is the Pir-e-Tariqat of the Silsila Aliyya Qadiriyya Radawiyya Nuriyya. He carries the blessed spiritual chain (shajra) that traces back through the great masters of the Qadiriyya order to the Ghawth al-Azam, Shaykh Muhyi al-Din Abd al-Qadir al-Jilani رضی اللہ عنہ, and from him to the Prophet Muhammad ﷺ.
 
-Her approach is grounded in positive psychology, systems thinking, and deep listening. She has worked with clients across technology, finance, healthcare, and the nonprofit sector, helping them navigate complex transitions, build high-performing teams, and lead with clarity and purpose.
+The Sheikh is a hafiz of the Holy Quran and a scholar of Islamic sciences. He has dedicated his life to the spiritual guidance (tarbiyah) of mureedeen, teaching the path of tasawwuf, and preserving the authentic Sunni Sufi tradition of the Ahl al-Sunnah wa al-Jama'ah.
 
-Dr. Mitchell holds a PhD in Organizational Psychology from Stanford University and is a certified Professional Certified Coach (PCC) through the International Coaching Federation.`,
+He holds regular dars (lessons), halaqas (circles of remembrance), and accepts mureedeen into the silsila through the blessed bay'ah. His guidance is rooted in the Quran, Sunnah, and the teachings of the Awliya Allah.`,
   qualifications: [
-    'PhD, Organizational Psychology — Stanford University',
-    'Professional Certified Coach (PCC) — ICF',
-    'Certified Executive Coach — Harvard Extension School',
-    'Board Certified Coach (BCC)',
+    'Hafiz al-Quran al-Karim',
+    'Alim of Islamic Sciences',
+    'Pir-e-Tariqat — Silsila Aliyya Qadiriyya',
+    'Authorized Khalifa of the Qadiriyya order',
+    'Scholar of Ahl al-Sunnah wa al-Jama\'ah',
   ],
   services: [
-    'Executive Coaching',
-    'Leadership Development',
-    'Team Effectiveness',
-    'Organizational Strategy',
-    'Career Transition Coaching',
-    'Workshop Facilitation',
+    'Spiritual Guidance (Tarbiyah)',
+    'Bay\'ah (Initiation into the Silsila)',
+    'Dars-e-Quran & Hadith',
+    'Halaqa-e-Zikr',
+    'Individual Mulaqat (Consultation)',
+    'Ruqyah & Spiritual Healing',
   ],
   imageUrl: undefined,
   socialLinks: [
-    { platform: 'linkedin', url: 'https://linkedin.com/in/sarahmitchell', label: 'LinkedIn' },
-    { platform: 'twitter', url: 'https://twitter.com/drsarahmitchell', label: 'Twitter' },
-    { platform: 'website', url: 'https://sarahmitchell.com', label: 'Website' },
+    { platform: 'website', url: 'https://silsila.app', label: 'Website' },
   ],
   updatedAt: '2025-01-15T00:00:00Z',
 };
@@ -76,8 +75,8 @@ Dr. Mitchell holds a PhD in Organizational Psychology from Stanford University a
 export const SEED_PDFS: PDFDocument[] = [
   {
     id: 'pdf-001',
-    title: 'Leadership Foundations Guide',
-    description: 'A comprehensive guide to building your leadership foundation — covering self-awareness, communication, and decision-making frameworks.',
+    title: 'شجرۂ طیّبہ — Shajra Tayyiba',
+    description: 'The blessed spiritual lineage (silsila) of the Qadiriyya Radawiyya Nuriyya order — from the Prophet ﷺ to Sheikh Dawood Qadiri. Includes the full Arabic silsila, Darood Ghawthiyya, Panch Ganj Qadiri, and guidance for daily recitation.',
     fileUrl: 'https://www.w3.org/WAI/WCAG21/Techniques/pdf/PDF1.pdf',
     fileSize: 2400000,
     updatedAt: '2025-02-01T00:00:00Z',
@@ -85,8 +84,8 @@ export const SEED_PDFS: PDFDocument[] = [
   },
   {
     id: 'pdf-002',
-    title: 'Coaching Program Overview',
-    description: 'An overview of the 12-week executive coaching program, including session structure, expected outcomes, and client testimonials.',
+    title: 'Silsila Guide — Mureed Handbook',
+    description: 'A comprehensive guide for mureedeen covering the obligations of bay\'ah, daily awrad (litanies), adab (etiquette) with the Sheikh, and the path of spiritual purification (tazkiyah al-nafs).',
     fileUrl: 'https://www.w3.org/WAI/WCAG21/Techniques/pdf/PDF1.pdf',
     fileSize: 1800000,
     updatedAt: '2025-03-01T00:00:00Z',
@@ -97,27 +96,27 @@ export const SEED_PDFS: PDFDocument[] = [
 export const SEED_EVENTS: ProgramEvent[] = [
   {
     id: 'event-001',
-    title: 'Leadership in Uncertain Times',
-    description: 'An interactive workshop exploring how leaders can maintain clarity, calm, and direction during periods of organizational change and uncertainty.',
+    title: 'Halaqa-e-Zikr — Weekly Circle of Remembrance',
+    description: 'Weekly halaqa of zikr and spiritual discourse. Open to all mureedeen and those seeking the path. The Sheikh will lead the zikr and deliver a brief bayan (discourse) on tasawwuf.',
     date: '2026-03-20',
-    startTime: '10:00',
-    endTime: '12:00',
-    location: 'The Meridian Center, Room 3A',
-    speaker: 'Dr. Sarah Mitchell',
+    startTime: '20:00',
+    endTime: '22:00',
+    location: 'Khanqah Qadiriyya, Main Hall',
+    speaker: 'Sheikh Dawood Qadiri',
     status: 'upcoming',
     category: 'workshop',
-    createdAt: '2026-01-10T00:00:00Z',
-    updatedAt: '2026-01-10T00:00:00Z',
+    createdAt: '2026-01-12T00:00:00Z',
+    updatedAt: '2026-01-12T00:00:00Z',
   },
   {
     id: 'event-002',
-    title: 'High-Performance Team Dynamics',
-    description: 'A seminar on building and sustaining high-performance teams — covering trust, accountability, and psychological safety.',
+    title: 'Dars-e-Quran — Tafsir Session',
+    description: 'Monthly Tafsir session covering selected verses of the Holy Quran with spiritual commentary (tafsir sufi). All are welcome.',
     date: '2026-03-27',
-    startTime: '14:00',
-    endTime: '16:30',
-    location: 'Online — Zoom',
-    speaker: 'Dr. Sarah Mitchell',
+    startTime: '10:00',
+    endTime: '12:00',
+    location: 'Khanqah Qadiriyya, Dars Hall',
+    speaker: 'Sheikh Dawood Qadiri',
     status: 'upcoming',
     category: 'seminar',
     createdAt: '2026-01-15T00:00:00Z',
@@ -125,13 +124,13 @@ export const SEED_EVENTS: ProgramEvent[] = [
   },
   {
     id: 'event-003',
-    title: 'Coaching Fundamentals Webinar',
-    description: 'Open to all — an introduction to coaching principles and how they apply to everyday leadership conversations.',
-    date: '2026-04-05',
-    startTime: '11:00',
-    endTime: '12:00',
-    location: 'Online — Google Meet',
-    speaker: 'Dr. Sarah Mitchell',
+    title: 'Urs Sharif — Annual Commemoration',
+    description: 'Annual Urs Sharif in honor of the Awliya Allah of the silsila. Program includes Quran recitation, Naat Sharif, Zikr, and Bayan. All mureedeen and devotees are invited.',
+    date: '2026-04-07',
+    startTime: '09:00',
+    endTime: '17:00',
+    location: 'Khanqah Qadiriyya',
+    speaker: 'Sheikh Dawood Qadiri',
     status: 'upcoming',
     category: 'webinar',
     createdAt: '2026-01-20T00:00:00Z',
@@ -139,58 +138,59 @@ export const SEED_EVENTS: ProgramEvent[] = [
   },
   {
     id: 'event-004',
-    title: 'Strategic Vision Setting',
-    description: 'A half-day workshop for senior leaders focused on crafting and communicating a compelling organizational vision.',
+    title: 'Bay\'ah Ceremony — New Mureedeen',
+    description: 'Formal bay\'ah ceremony for those who have been accepted into the silsila. Attendance by invitation only after prior Mulaqat with the Sheikh.',
     date: '2026-04-15',
-    startTime: '09:00',
+    startTime: '11:00',
     endTime: '13:00',
-    location: 'The Meridian Center, Boardroom',
-    speaker: 'Dr. Sarah Mitchell',
+    location: 'Khanqah Qadiriyya, Inner Hall',
+    speaker: 'Sheikh Dawood Qadiri',
     status: 'upcoming',
     category: 'workshop',
-    createdAt: '2026-02-01T00:00:00Z',
-    updatedAt: '2026-02-01T00:00:00Z',
+    createdAt: '2026-02-02T00:00:00Z',
+    updatedAt: '2026-02-02T00:00:00Z',
   },
 ];
 
 export const SEED_CONTACT: ContactDetails = {
   id: 'contact-001',
-  phone: '+1 (555) 234-5678',
-  email: 'hello@sarahmitchell.com',
-  whatsapp: '+15552345678',
-  address: '123 Meridian Avenue, Suite 400, San Francisco, CA 94105',
-  mapUrl: 'https://maps.google.com/?q=123+Meridian+Avenue+San+Francisco',
-  website: 'https://sarahmitchell.com',
+  phone: '+92 300 0000001',
+  email: 'contact@silsila.app',
+  whatsapp: '+923000000001',
+  address: 'Khanqah Qadiriyya, Lahore, Pakistan',
+  mapUrl: 'https://maps.google.com/?q=Lahore+Pakistan',
+  website: 'https://silsila.app',
   workingHours: [
-    { days: 'Monday – Friday', hours: '9:00 AM – 5:00 PM' },
-    { days: 'Saturday', hours: 'By appointment only' },
+    { days: 'Saturday – Thursday', hours: 'After Fajr – 10:00 AM' },
+    { days: 'Friday', hours: 'After Jumu\'ah – by arrangement' },
   ],
   socialLinks: [
-    { platform: 'linkedin', url: 'https://linkedin.com/in/sarahmitchell', label: 'LinkedIn' },
-    { platform: 'twitter', url: 'https://twitter.com/drsarahmitchell', label: 'Twitter' },
-    { platform: 'instagram', url: 'https://instagram.com/drsarahmitchell', label: 'Instagram' },
+    { platform: 'website', url: 'https://silsila.app', label: 'Website' },
   ],
   updatedAt: '2025-06-01T00:00:00Z',
 };
 
-// Generate slots for the next 30 days (weekdays only)
+// Generate slots for the next 30 days (excluding Fridays and Sundays)
 function generateSlots(): AppointmentSlot[] {
   const slots: AppointmentSlot[] = [];
-  const today = new Date();
+  // Use UTC-based date arithmetic to avoid timezone issues
+  const todayUTC = new Date();
+  const todayStr = todayUTC.toISOString().split('T')[0];
+  const [y, m, d] = todayStr.split('-').map(Number);
   let slotId = 1;
 
   for (let i = 1; i <= 30; i++) {
-    const date = new Date(today);
-    date.setDate(today.getDate() + i);
-    const dayOfWeek = date.getDay();
-    if (dayOfWeek === 0 || dayOfWeek === 6) continue; // skip weekends
+    const date = new Date(Date.UTC(y, m - 1, d + i));
+    const dayOfWeek = date.getUTCDay(); // 0=Sun, 6=Sat
+    // Skip Saturday (6) and Sunday (0)
+    if (dayOfWeek === 0 || dayOfWeek === 6) continue;
 
     const dateStr = date.toISOString().split('T')[0];
     const times = [
-      { start: '09:00', end: '10:00' },
-      { start: '10:30', end: '11:30' },
-      { start: '14:00', end: '15:00' },
-      { start: '15:30', end: '16:30' },
+      { start: '08:00', end: '09:00' },
+      { start: '09:30', end: '10:30' },
+      { start: '16:00', end: '17:00' },
+      { start: '20:30', end: '21:30' },
     ];
 
     for (const t of times) {
@@ -218,10 +218,10 @@ export const SEED_BOOKINGS: Booking[] = [
     id: 'booking-001',
     userId: 'user-001',
     slotId: 'slot-001',
-    fullName: 'James Carter',
-    email: 'james@example.com',
-    phone: '+1 (555) 123-4567',
-    reason: 'I am looking for executive coaching support as I transition into a VP role.',
+    fullName: 'Abdullah Ahmed',
+    email: 'abdullah@example.com',
+    phone: '+92 300 1234567',
+    reason: 'I wish to seek the Sheikh\'s guidance on the path of tasawwuf and request bay\'ah into the silsila.',
     status: 'approved',
     createdAt: '2026-02-10T09:00:00Z',
     updatedAt: '2026-02-11T10:00:00Z',
@@ -230,35 +230,35 @@ export const SEED_BOOKINGS: Booking[] = [
     id: 'booking-002',
     userId: 'user-001',
     slotId: 'slot-005',
-    fullName: 'James Carter',
-    email: 'james@example.com',
-    phone: '+1 (555) 123-4567',
-    reason: 'Follow-up session to review progress on leadership goals.',
+    fullName: 'Abdullah Ahmed',
+    email: 'abdullah@example.com',
+    phone: '+92 300 1234567',
+    reason: 'Follow-up Mulaqat to discuss spiritual progress and receive further guidance on daily awrad.',
     status: 'pending',
-    createdAt: '2026-03-01T11:00:00Z',
-    updatedAt: '2026-03-01T11:00:00Z',
+    createdAt: '2026-03-02T11:00:00Z',
+    updatedAt: '2026-03-02T11:00:00Z',
   },
   {
     id: 'booking-003',
     userId: 'user-002',
     slotId: 'slot-003',
-    fullName: 'Amelia Torres',
-    email: 'amelia@example.com',
-    phone: '+1 (555) 987-6543',
-    reason: 'Career transition coaching — exploring a move from corporate to nonprofit sector.',
+    fullName: 'Muhammad Usman',
+    email: 'usman@example.com',
+    phone: '+92 321 9876543',
+    reason: 'Seeking spiritual consultation regarding a personal matter and guidance on istikhara.',
     status: 'rejected',
-    adminNote: 'This slot was already filled. Please rebook for a later date.',
+    adminNote: 'This time slot was already taken. Please book another available slot.',
     createdAt: '2026-02-20T14:00:00Z',
-    updatedAt: '2026-02-21T09:00:00Z',
+    updatedAt: '2026-02-23T09:00:00Z',
   },
   {
     id: 'booking-004',
     userId: 'user-002',
     slotId: 'slot-010',
-    fullName: 'Amelia Torres',
-    email: 'amelia@example.com',
-    phone: '+1 (555) 987-6543',
-    reason: 'Initial consultation for team effectiveness program.',
+    fullName: 'Muhammad Usman',
+    email: 'usman@example.com',
+    phone: '+92 321 9876543',
+    reason: 'Initial Mulaqat — wish to learn about the silsila and the path of the Qadiriyya order.',
     status: 'pending',
     createdAt: '2026-03-05T10:00:00Z',
     updatedAt: '2026-03-05T10:00:00Z',
@@ -269,8 +269,8 @@ export const SEED_NOTIFICATIONS: AppNotification[] = [
   {
     id: 'notif-001',
     userId: 'user-001',
-    title: 'Booking Approved',
-    body: 'Your appointment on March 13 at 9:00 AM has been approved. We look forward to seeing you.',
+    title: 'Mulaqat Approved ✓',
+    body: 'Your Mulaqat request has been approved. Please arrive 10 minutes early and perform wudu before the meeting. Assalamu Alaikum.',
     type: 'booking_approved',
     isRead: false,
     createdAt: '2026-02-11T10:00:00Z',
@@ -279,21 +279,31 @@ export const SEED_NOTIFICATIONS: AppNotification[] = [
   {
     id: 'notif-002',
     userId: 'user-001',
-    title: 'Booking Request Received',
-    body: 'Your appointment request for March 18 at 2:00 PM is awaiting approval.',
+    title: 'Mulaqat Request Received',
+    body: 'Your Mulaqat request has been received and is awaiting the Sheikh\'s approval. Jazak Allah Khayran.',
     type: 'booking_submitted',
     isRead: true,
-    createdAt: '2026-03-01T11:00:00Z',
+    createdAt: '2026-03-02T11:00:00Z',
     relatedId: 'booking-002',
   },
   {
     id: 'notif-003',
     userId: 'user-001',
-    title: 'New Workshop Added',
-    body: 'A new workshop "Leadership in Uncertain Times" has been added to the program calendar.',
+    title: 'New Halaqa Announced',
+    body: 'A new Halaqa-e-Zikr has been added to the program calendar for March 20. All mureedeen are welcome.',
     type: 'program_update',
     isRead: true,
-    createdAt: '2026-01-10T00:00:00Z',
+    createdAt: '2026-01-12T00:00:00Z',
     relatedId: 'event-001',
+  },
+  {
+    id: 'notif-004',
+    userId: 'user-001',
+    title: 'Urs Sharif Reminder',
+    body: 'The annual Urs Sharif is on April 5th. Please make arrangements to attend and share with other mureedeen. Barakallahu Feekum.',
+    type: 'program_update',
+    isRead: false,
+    createdAt: '2026-03-10T08:00:00Z',
+    relatedId: 'event-003',
   },
 ];

@@ -76,7 +76,7 @@ export default function BookScreen() {
     if (!email.trim()) e.email = 'Email is required.';
     else if (!/\S+@\S+\.\S+/.test(email)) e.email = 'Enter a valid email.';
     if (!phone.trim()) e.phone = 'Phone number is required.';
-    if (!reason.trim()) e.reason = 'Please describe the reason for your appointment.';
+    if (!reason.trim()) e.reason = 'Please describe the purpose of your Mulaqat.';
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -92,7 +92,7 @@ export default function BookScreen() {
       b => b.slotId === selectedSlot.id && (b.status === 'pending' || b.status === 'approved'),
     );
     if (existingSlotBooking) {
-      showToast('This time slot has already been booked.', 'error');
+      showToast('This time slot has already been booked for Mulaqat.', 'error');
       return;
     }
 
@@ -151,13 +151,13 @@ export default function BookScreen() {
     return (
       <ScreenContainer>
         <View style={styles.pageHead}>
-          <Text style={[styles.pageTitle, { color: colors.foreground }]}>Book a Time</Text>
+          <Text style={[styles.pageTitle, { color: colors.foreground }]}>Request Mulaqat</Text>
         </View>
         <View style={styles.authGate}>
           <EmptyState
             icon="calendar.badge.plus"
-            title="Sign in to book"
-            description="You need to be signed in to request an appointment."
+            title="Sign in to request Mulaqat"
+            description="You need to be signed in to request a Mulaqat with the Sheikh."
             actionLabel="Sign In"
             onAction={() => router.push('/(auth)/sign-in' as any)}
           />
@@ -171,16 +171,16 @@ export default function BookScreen() {
     return (
       <ScreenContainer>
         <View style={styles.pageHead}>
-          <Text style={[styles.pageTitle, { color: colors.foreground }]}>Request Sent</Text>
+          <Text style={[styles.pageTitle, { color: colors.foreground }]}>Mulaqat Requested</Text>
         </View>
         <View style={[styles.divider, { backgroundColor: colors.border }]} />
         <View style={styles.successContainer}>
           <View style={[styles.successIconWrap, { backgroundColor: colors.primaryMuted }]}>
             <IconSymbol name="checkmark.circle.fill" size={44} color={colors.primary} />
           </View>
-          <Text style={[styles.successTitle, { color: colors.foreground }]}>You're all set</Text>
+          <Text style={[styles.successTitle, { color: colors.foreground }]}>Jazakallah Khair</Text>
           <Text style={[styles.successDesc, { color: colors.muted }]}>
-            Your appointment request has been submitted and is awaiting approval. You'll be notified once it's reviewed.
+            Your Mulaqat request has been submitted and is awaiting the Sheikh's approval. You will be notified once it is reviewed.
           </Text>
           {selectedSlot && (
             <View style={[styles.successCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -194,11 +194,11 @@ export default function BookScreen() {
           )}
           <View style={styles.successActions}>
             <Button
-              label="View My Appointments"
+              label="View My Mulaqat"
               onPress={() => { resetFlow(); router.push('/my-appointments' as any); }}
               fullWidth
             />
-            <Button label="Book Another" onPress={resetFlow} variant="secondary" fullWidth />
+            <Button label="Request Another" onPress={resetFlow} variant="secondary" fullWidth />
           </View>
         </View>
       </ScreenContainer>
@@ -219,7 +219,7 @@ export default function BookScreen() {
         >
           {/* Page heading */}
           <View style={styles.pageHead}>
-            <Text style={[styles.pageTitle, { color: colors.foreground }]}>Book a Time</Text>
+            <Text style={[styles.pageTitle, { color: colors.foreground }]}>Request Mulaqat</Text>
           </View>
 
           {/* Step breadcrumb — Notion-style inline */}
@@ -331,7 +331,7 @@ export default function BookScreen() {
                 {dayjs(selectedDate).format('dddd, MMMM D').toUpperCase()}
               </Text>
               <Text style={[styles.sectionSubtitle, { color: colors.muted }]}>
-                Select an available time slot.
+                Select an available time for your Mulaqat.
               </Text>
 
               {availableSlots.length === 0 ? (
@@ -388,7 +388,7 @@ export default function BookScreen() {
                 <Text style={[styles.backText, { color: colors.primary }]}>Back</Text>
               </Pressable>
 
-              <Text style={[styles.sectionLabel, { color: colors.muted }]}>YOUR DETAILS</Text>
+              <Text style={[styles.sectionLabel, { color: colors.muted }]}>MUREED DETAILS</Text>
 
               {/* Slot summary */}
               <View style={[styles.slotSummary, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -433,12 +433,12 @@ export default function BookScreen() {
                 />
                 <View>
                   <Text style={[styles.textAreaLabel, { color: colors.muted }]}>
-                    Reason for Appointment
+                    Purpose of Mulaqat
                   </Text>
                   <TextInput
                     value={reason}
                     onChangeText={v => { setReason(v); setErrors(e => ({ ...e, reason: '' })); }}
-                    placeholder="Briefly describe the reason for your appointment…"
+                    placeholder="Briefly describe the purpose of your Mulaqat with the Sheikh…"
                     placeholderTextColor={colors.muted}
                     multiline
                     numberOfLines={4}

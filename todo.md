@@ -116,3 +116,20 @@
 - [x] Fix admin/user distinction: verify Admin Dashboard only shows for admin role
 - [x] Add admin role indicator banner inside admin screen
 - [x] Verify all admin actions (approve/reject/cancel/create slot/block date/edit profile/edit PDF/edit contact/send notification) work end-to-end
+
+## Islamic App Transformation — Silsila
+
+- [x] Extract all 24 pages of Shajra Tayyiba PDF with full accuracy
+- [x] Rebrand app name to "Silsila"
+- [x] Update Sheikh profile: Sheikh Dawood Qadiri, Qadiriyya silsila
+- [x] Update theme with Islamic green (#1B5E20) and gold (#C9A84C) palette
+- [x] Generate new app icon with Islamic geometric/calligraphy design
+- [x] Redesign Home screen: Sheikh profile card, Shajra intro, quick actions (Mulaqat, Duas, Shajra)
+- [x] Add Duas screen with Arabic text, transliteration, English and Urdu translation
+- [x] Add Shajra screen displaying full silsila chain with Arabic names
+- [x] Rename all "Booking" → "Mulaqat" throughout the app
+- [x] Rename "Book Appointment" tab → "Mulaqat"
+- [x] Update Documents tab to show Shajra PDF as primary document
+- [x] Update admin profile with Sheikh Dawood Qadiri details
+- [x] Update seed data with Islamic context (events = dars, halaqas, etc.)
+- [x] Add trilingual support labels (English, Arabic, Urdu) in Duas screen

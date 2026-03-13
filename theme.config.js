@@ -1,32 +1,30 @@
 /** @type {const} */
-// Notion-inspired design tokens
-// Light: off-white #F7F7F5 bg, pure white surface, #37352F text, #9B9A97 muted, #E9E9E7 border
-// Dark: #191919 bg, #1F1F1F surface, #EFEFEF text, #6B6B6B muted, #2F2F2F border
 const themeColors = {
-  // Brand accent — calm forest green (used sparingly)
-  primary:      { light: '#2D6A4F', dark: '#52B788' },
-  primaryMuted: { light: '#EAF3EE', dark: '#1A2E25' },
-
-  // Page backgrounds
-  background:   { light: '#F7F7F5', dark: '#191919' },
-  surface:      { light: '#FFFFFF', dark: '#1F1F1F' },
-  surface2:     { light: '#EFEFED', dark: '#2A2A2A' },
-
-  // Text
-  foreground:   { light: '#37352F', dark: '#EFEFEF' },
-  muted:        { light: '#9B9A97', dark: '#6B6B6B' },
-
-  // Borders & dividers — very subtle
-  border:       { light: '#E9E9E7', dark: '#2F2F2F' },
-
-  // Semantic
-  success:      { light: '#0F7B6C', dark: '#4CC38A' },
-  warning:      { light: '#AD5700', dark: '#F5A623' },
+  // Islamic green as primary accent
+  primary:      { light: '#1B6B3A', dark: '#2E9E5B' },
+  // Muted green for backgrounds/chips
+  primaryMuted: { light: '#EAF4EE', dark: '#1A2E20' },
+  // Gold accent for highlights
+  accent:       { light: '#C9A84C', dark: '#E2C06A' },
+  // Off-white Notion-style background
+  background:   { light: '#F8F7F4', dark: '#141210' },
+  // Pure white surface for cards
+  surface:      { light: '#FFFFFF', dark: '#1E1C18' },
+  // Slightly elevated surface
+  surface2:     { light: '#F0EDE8', dark: '#2A2820' },
+  // Deep warm charcoal for text
+  foreground:   { light: '#2C2A26', dark: '#EEECE8' },
+  // Warm muted for secondary text
+  muted:        { light: '#7A7570', dark: '#9A9590' },
+  // Hairline warm border
+  border:       { light: '#E8E5DF', dark: '#38352E' },
+  // Status colors
+  success:      { light: '#1B6B3A', dark: '#2E9E5B' },
+  warning:      { light: '#C9A84C', dark: '#E2C06A' },
   error:        { light: '#C0392B', dark: '#E74C3C' },
-  info:         { light: '#0B6E99', dark: '#4AACCC' },
-
-  // Tab tint
-  tint:         { light: '#2D6A4F', dark: '#52B788' },
+  info:         { light: '#1B6B3A', dark: '#2E9E5B' },
+  // Tint for tab bar active state
+  tint:         { light: '#1B6B3A', dark: '#2E9E5B' },
 };
 
 module.exports = { themeColors };

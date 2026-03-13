@@ -161,7 +161,7 @@ export default function AccountScreen() {
             <Row
               icon="calendar.badge.clock"
               iconColor={colors.primary}
-              label="My Appointments"
+              label="My Mulaqat"
               subtitle="View and manage your bookings"
               onPress={() => router.push('/my-appointments' as any)}
               colors={colors}
