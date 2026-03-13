@@ -9,7 +9,7 @@ import { Platform } from "react-native";
 import "@/lib/_core/nativewind-pressable";
 import { ThemeProvider } from "@/lib/theme-provider";
 import { ToastProvider } from "@/components/ui/toast";
-import { useAuthStore } from "@/lib/store";
+import { useAuthStore, useAppDataStore } from "@/lib/store";
 import {
   SafeAreaFrameContext,
   SafeAreaInsetsContext,
@@ -29,8 +29,21 @@ export const unstable_settings = {
 };
 
 function AppContent() {
-  const { loadSession } = useAuthStore();
+  const { loadSession, user, isAuthenticated } = useAuthStore();
+  const { initListeners, destroyListeners } = useAppDataStore();
+
   useEffect(() => { loadSession(); }, [loadSession]);
+
+  // Wire Firestore listeners whenever auth state changes
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      initListeners(user.id, user.role === 'admin');
+    } else {
+      destroyListeners();
+    }
+    return () => { destroyListeners(); };
+  }, [isAuthenticated, user?.id, user?.role]);
+
   return null;
 }
 

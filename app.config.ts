@@ -35,7 +35,7 @@ const env = {
   logoUrl: "https://d2xsxph8kpxj0f.cloudfront.net/310519663054207645/bc2usKusn5XjEQKmmiucq5/silsila-icon-o52n8XXRmXh8yoTpuRgZqC.png",
   scheme: schemeFromBundleId,
   iosBundleId: bundleId,
-  androidPackage: bundleId,
+  androidPackage: 'com.silsila',
 };
 
 const config: ExpoConfig = {

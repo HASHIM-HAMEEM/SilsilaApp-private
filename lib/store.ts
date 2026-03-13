@@ -1,16 +1,27 @@
+/**
+ * Silsila App Store — Firebase-backed
+ *
+ * useAuthStore  → Firebase Authentication (email/password + Google)
+ * useAppDataStore → Firestore real-time listeners
+ *
+ * The hook API is intentionally kept identical to the previous mock store
+ * so all screens work without changes.
+ */
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { User, Booking, AppNotification, AppointmentSlot, ProfileContent, PDFDocument, ProgramEvent, ContactDetails } from '@/types';
-import {
-  SEED_USERS,
-  SEED_PROFILE,
-  SEED_PDFS,
-  SEED_EVENTS,
-  SEED_CONTACT,
-  SEED_SLOTS,
-  SEED_BOOKINGS,
-  SEED_NOTIFICATIONS,
-} from './seed-data';
+import type {
+  User,
+  Booking,
+  AppNotification,
+  AppointmentSlot,
+  ProfileContent,
+  PDFDocument,
+  ProgramEvent,
+  ContactDetails,
+} from '@/types';
+import { signInWithEmail, signUpWithEmail, signOut as fbSignOut, onAuthStateChange } from './firebase-auth';
+import * as FS from './firestore';
+import { SEED_PROFILE, SEED_PDFS, SEED_EVENTS, SEED_CONTACT } from './seed-data';
 
 // ─── Auth Store ───────────────────────────────────────────────────────────────
 
@@ -26,67 +37,43 @@ interface AuthState {
   loadSession: () => Promise<void>;
 }
 
-export const useAuthStore = create<AuthState>((set, get) => ({
+export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   isLoading: true,
   isAuthenticated: false,
   hasSeenOnboarding: false,
 
   loadSession: async () => {
+    // Check onboarding flag from AsyncStorage
     try {
-      const [userJson, onboarded] = await Promise.all([
-        AsyncStorage.getItem('pp_user'),
-        AsyncStorage.getItem('pp_onboarded'),
-      ]);
-      if (userJson) {
-        set({ user: JSON.parse(userJson), isAuthenticated: true });
-      }
-      if (onboarded === 'true') {
-        set({ hasSeenOnboarding: true });
-      }
-    } catch {
-      // ignore
-    } finally {
-      set({ isLoading: false });
-    }
+      const onboarded = await AsyncStorage.getItem('pp_onboarded');
+      if (onboarded === 'true') set({ hasSeenOnboarding: true });
+    } catch { /* ignore */ }
+
+    // Subscribe to Firebase auth state — this handles session persistence automatically
+    onAuthStateChange((user, loading) => {
+      set({ user, isLoading: loading, isAuthenticated: !!user });
+    });
   },
 
   signIn: async (email, password) => {
-    // Mock auth — find user by email
-    const found = SEED_USERS.find(u => u.email.toLowerCase() === email.toLowerCase());
-    if (!found) {
-      return { success: false, error: 'No account found with that email.' };
+    const result = await signInWithEmail(email, password);
+    if (result.success && result.user) {
+      set({ user: result.user, isAuthenticated: true });
     }
-    // In production: validate password with Firebase Auth
-    if (password.length < 6) {
-      return { success: false, error: 'Incorrect password.' };
-    }
-    await AsyncStorage.setItem('pp_user', JSON.stringify(found));
-    set({ user: found, isAuthenticated: true });
-    return { success: true };
+    return { success: result.success, error: result.error };
   },
 
-  signUp: async ({ fullName, email, phone }) => {
-    const existing = SEED_USERS.find(u => u.email.toLowerCase() === email.toLowerCase());
-    if (existing) {
-      return { success: false, error: 'An account with this email already exists.' };
+  signUp: async (data) => {
+    const result = await signUpWithEmail(data);
+    if (result.success && result.user) {
+      set({ user: result.user, isAuthenticated: true });
     }
-    const newUser: User = {
-      id: `user-${Date.now()}`,
-      role: 'user',
-      fullName,
-      email,
-      phone,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    await AsyncStorage.setItem('pp_user', JSON.stringify(newUser));
-    set({ user: newUser, isAuthenticated: true });
-    return { success: true };
+    return { success: result.success, error: result.error };
   },
 
   signOut: async () => {
-    await AsyncStorage.removeItem('pp_user');
+    await fbSignOut();
     set({ user: null, isAuthenticated: false });
   },
 
@@ -106,200 +93,197 @@ interface AppDataState {
   slots: AppointmentSlot[];
   bookings: Booking[];
   notifications: AppNotification[];
-  // Actions
+  _unsubscribers: (() => void)[];
+  // Lifecycle
+  initListeners: (userId: string, isAdmin: boolean) => void;
+  destroyListeners: () => void;
+  // Queries
   getBookingsForUser: (userId: string) => Booking[];
   getSlotById: (slotId: string) => AppointmentSlot | undefined;
   getAvailableSlotsForDate: (date: string) => AppointmentSlot[];
-  createBooking: (data: Omit<Booking, 'id' | 'createdAt' | 'updatedAt'>) => Booking;
-  cancelBooking: (bookingId: string, canceledBy: 'user' | 'admin', note?: string) => void;
-  approveBooking: (bookingId: string) => void;
-  rejectBooking: (bookingId: string, note: string) => void;
-  markNotificationRead: (notifId: string) => void;
   getUnreadCount: (userId: string) => number;
+  // User actions
+  createBooking: (data: Omit<Booking, 'id' | 'createdAt' | 'updatedAt'>) => Promise<Booking>;
+  cancelBooking: (bookingId: string, canceledBy: 'user' | 'admin', note?: string) => Promise<void>;
+  markNotificationRead: (notifId: string) => Promise<void>;
   // Admin actions
-  updateProfile: (data: Partial<ProfileContent>) => void;
-  updateContact: (data: Partial<ContactDetails>) => void;
-  updatePdf: (pdfId: string, data: Partial<PDFDocument>) => void;
-  sendNotification: (data: { title: string; body: string; type: AppNotification['type'] }) => void;
-  /** Send a notification to a specific user (used for booking status changes) */
-  sendNotificationToUser: (userId: string, data: { title: string; body: string; type: AppNotification['type'] }) => void;
-  createSlot: (data: Omit<AppointmentSlot, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  deleteSlot: (slotId: string) => void;
-  createEvent: (data: Omit<ProgramEvent, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  updateEvent: (eventId: string, data: Partial<ProgramEvent>) => void;
-  deleteEvent: (eventId: string) => void;
+  approveBooking: (bookingId: string) => Promise<void>;
+  rejectBooking: (bookingId: string, note: string) => Promise<void>;
+  updateProfile: (data: Partial<ProfileContent>) => Promise<void>;
+  updateContact: (data: Partial<ContactDetails>) => Promise<void>;
+  updatePdf: (pdfId: string, data: Partial<PDFDocument>) => Promise<void>;
+  sendNotification: (data: { title: string; body: string; type: AppNotification['type'] }) => Promise<void>;
+  sendNotificationToUser: (userId: string, data: { title: string; body: string; type: AppNotification['type'] }) => Promise<void>;
+  createSlot: (data: Omit<AppointmentSlot, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>;
+  deleteSlot: (slotId: string) => Promise<void>;
+  createEvent: (data: Omit<ProgramEvent, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>;
+  updateEvent: (eventId: string, data: Partial<ProgramEvent>) => Promise<void>;
+  deleteEvent: (eventId: string) => Promise<void>;
 }
 
 export const useAppDataStore = create<AppDataState>((set, get) => ({
+  // ── Initial state (seed data as fallback until Firestore loads) ──────────
   profile: SEED_PROFILE,
   pdfs: SEED_PDFS,
   events: SEED_EVENTS,
   contact: SEED_CONTACT,
-  slots: SEED_SLOTS,
-  bookings: SEED_BOOKINGS,
-  notifications: SEED_NOTIFICATIONS,
+  slots: [],
+  bookings: [],
+  notifications: [],
+  _unsubscribers: [],
 
+  // ── Lifecycle ─────────────────────────────────────────────────────────────
+  initListeners: (userId: string, isAdmin: boolean) => {
+    // Destroy any existing listeners first
+    get().destroyListeners();
+
+    const unsubs: (() => void)[] = [];
+
+    // Profile (public)
+    unsubs.push(FS.subscribeToProfile(p => {
+      if (p) set({ profile: p });
+    }));
+
+    // Contact (public)
+    unsubs.push(FS.subscribeToContact(c => {
+      if (c) set({ contact: c });
+    }));
+
+    // PDFs (public)
+    unsubs.push(FS.subscribeToPdfs(pdfs => {
+      set({ pdfs });
+    }));
+
+    // Events (public)
+    unsubs.push(FS.subscribeToEvents(events => {
+      set({ events });
+    }));
+
+    // Slots (public)
+    unsubs.push(FS.subscribeToSlots(slots => {
+      set({ slots });
+    }));
+
+    // Bookings — admin sees all, user sees own
+    unsubs.push(FS.subscribeToBookings(bookings => {
+      set({ bookings });
+    }, isAdmin ? undefined : userId));
+
+    // Notifications — filtered by userId
+    unsubs.push(FS.subscribeToNotifications(userId, notifs => {
+      set({ notifications: notifs });
+    }));
+
+    set({ _unsubscribers: unsubs });
+  },
+
+  destroyListeners: () => {
+    get()._unsubscribers.forEach(u => u());
+    set({ _unsubscribers: [] });
+  },
+
+  // ── Queries ───────────────────────────────────────────────────────────────
   getBookingsForUser: (userId) => get().bookings.filter(b => b.userId === userId),
-
   getSlotById: (slotId) => get().slots.find(s => s.id === slotId),
-
   getAvailableSlotsForDate: (date) =>
     get().slots.filter(s => s.date === date && s.isAvailable && !s.isBlocked),
-
-  createBooking: (data) => {
-    const booking: Booking = {
-      ...data,
-      id: `booking-${Date.now()}`,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    // Mark slot as unavailable
-    set(state => ({
-      bookings: [...state.bookings, booking],
-      slots: state.slots.map(s =>
-        s.id === data.slotId ? { ...s, isAvailable: false } : s
-      ),
-    }));
-    return booking;
-  },
-
-  cancelBooking: (bookingId, canceledBy, note?) => {
-    const { bookings, slots } = get();
-    const booking = bookings.find(b => b.id === bookingId);
-    if (!booking) return;
-    const newStatus = canceledBy === 'user' ? 'cancelled_by_user' : 'cancelled_by_admin';
-    set(state => ({
-      bookings: state.bookings.map(b =>
-        b.id === bookingId
-          ? { ...b, status: newStatus, canceledAt: new Date().toISOString(), canceledBy, adminNote: note ?? b.adminNote, updatedAt: new Date().toISOString() }
-          : b
-      ),
-      // Re-open slot if configured
-      slots: state.slots.map(s =>
-        s.id === booking.slotId ? { ...s, isAvailable: true } : s
-      ),
-    }));
-  },
-
-  approveBooking: (bookingId) => {
-    set(state => ({
-      bookings: state.bookings.map(b =>
-        b.id === bookingId
-          ? { ...b, status: 'approved', updatedAt: new Date().toISOString() }
-          : b
-      ),
-    }));
-  },
-
-  rejectBooking: (bookingId, note) => {
-    const booking = get().bookings.find(b => b.id === bookingId);
-    if (!booking) return;
-    set(state => ({
-      bookings: state.bookings.map(b =>
-        b.id === bookingId
-          ? { ...b, status: 'rejected', adminNote: note, updatedAt: new Date().toISOString() }
-          : b
-      ),
-      slots: state.slots.map(s =>
-        s.id === booking.slotId ? { ...s, isAvailable: true } : s
-      ),
-    }));
-  },
-
-  markNotificationRead: (notifId) => {
-    set(state => ({
-      notifications: state.notifications.map(n =>
-        n.id === notifId ? { ...n, isRead: true } : n
-      ),
-    }));
-  },
-
   getUnreadCount: (userId) =>
     get().notifications.filter(n => n.userId === userId && !n.isRead).length,
 
-  updateProfile: (data) => {
-    set(state => ({
-      profile: { ...state.profile, ...data, updatedAt: new Date().toISOString() },
-    }));
-  },
-
-  updateContact: (data) => {
-    set(state => ({
-      contact: { ...state.contact, ...data, updatedAt: new Date().toISOString() },
-    }));
-  },
-
-  createSlot: (data) => {
-    const slot: AppointmentSlot = {
+  // ── User actions ──────────────────────────────────────────────────────────
+  createBooking: async (data) => {
+    const id = await FS.createBooking(data);
+    // Mark slot as unavailable
+    await FS.updateSlot(data.slotId, { isAvailable: false });
+    const booking: Booking = {
       ...data,
-      id: `slot-${Date.now()}`,
+      id,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
-    set(state => ({ slots: [...state.slots, slot] }));
+    return booking;
   },
 
-  deleteSlot: (slotId) => {
-    set(state => ({ slots: state.slots.filter(s => s.id !== slotId) }));
+  cancelBooking: async (bookingId, canceledBy, note) => {
+    const booking = get().bookings.find(b => b.id === bookingId);
+    if (!booking) return;
+    const newStatus = canceledBy === 'user' ? 'cancelled_by_user' : 'cancelled_by_admin';
+    await FS.updateBooking(bookingId, {
+      status: newStatus,
+      canceledAt: new Date().toISOString(),
+      canceledBy,
+      adminNote: note ?? booking.adminNote,
+    });
+    // Re-open slot
+    await FS.updateSlot(booking.slotId, { isAvailable: true });
   },
 
-  createEvent: (data) => {
-    const event: ProgramEvent = {
-      ...data,
-      id: `event-${Date.now()}`,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    set(state => ({ events: [...state.events, event] }));
+  markNotificationRead: async (notifId) => {
+    await FS.markNotificationRead(notifId);
   },
 
-  updateEvent: (eventId: string, data: Partial<ProgramEvent>) => {
-    set(state => ({
-      events: state.events.map((e: ProgramEvent) =>
-        e.id === eventId ? { ...e, ...data, updatedAt: new Date().toISOString() } : e
-      ),
-    }));
+  // ── Admin actions ─────────────────────────────────────────────────────────
+  approveBooking: async (bookingId) => {
+    await FS.updateBooking(bookingId, { status: 'approved' });
   },
 
-   deleteEvent: (eventId: string) => {
-    set(state => ({ events: state.events.filter((e: ProgramEvent) => e.id !== eventId) }));
+  rejectBooking: async (bookingId, note) => {
+    const booking = get().bookings.find(b => b.id === bookingId);
+    if (!booking) return;
+    await FS.updateBooking(bookingId, { status: 'rejected', adminNote: note });
+    // Re-open slot
+    await FS.updateSlot(booking.slotId, { isAvailable: true });
   },
 
-  updatePdf: (pdfId, data) => {
-    set(state => ({
-      pdfs: state.pdfs.map(p =>
-        p.id === pdfId ? { ...p, ...data, updatedAt: new Date().toISOString() } : p
-      ),
-    }));
+  updateProfile: async (data) => {
+    const current = get().profile;
+    const updated = { ...current, ...data, updatedAt: new Date().toISOString() };
+    await FS.setProfile(updated);
   },
 
-   sendNotification: ({ title, body, type }) => {
-    // Get all non-admin users from current bookings (proxy for registered users)
-    const { bookings } = get();
-    const userIds = [...new Set(bookings.map(b => b.userId))];
-    const now = new Date().toISOString();
-    const newNotifs: AppNotification[] = userIds.map(userId => ({
-      id: `notif-${Date.now()}-${userId}`,
-      userId,
-      title,
-      body,
-      type,
-      isRead: false,
-      createdAt: now,
-    }));
-    set(state => ({ notifications: [...state.notifications, ...newNotifs] }));
+  updateContact: async (data) => {
+    const current = get().contact;
+    const updated = { ...current, ...data, updatedAt: new Date().toISOString() };
+    await FS.setContact(updated);
   },
 
-  sendNotificationToUser: (userId, { title, body, type }) => {
-    const notif: AppNotification = {
-      id: `notif-${Date.now()}-${userId}`,
-      userId,
-      title,
-      body,
-      type,
-      isRead: false,
-      createdAt: new Date().toISOString(),
-    };
-    set(state => ({ notifications: [...state.notifications, notif] }));
+  updatePdf: async (pdfId, data) => {
+    const pdfs = get().pdfs.map(p =>
+      p.id === pdfId ? { ...p, ...data, updatedAt: new Date().toISOString() } : p
+    );
+    await FS.setPdfs(pdfs);
+  },
+
+  sendNotification: async ({ title, body, type }) => {
+    const userIds = await FS.getAllUserIds();
+    await Promise.all(
+      userIds.map(uid =>
+        FS.createNotification({ userId: uid, title, body, type, isRead: false })
+      )
+    );
+  },
+
+  sendNotificationToUser: async (userId, { title, body, type }) => {
+    await FS.createNotification({ userId, title, body, type, isRead: false });
+  },
+
+  createSlot: async (data) => {
+    await FS.createSlot(data);
+  },
+
+  deleteSlot: async (slotId) => {
+    await FS.deleteSlot(slotId);
+  },
+
+  createEvent: async (data) => {
+    await FS.createEvent(data);
+  },
+
+  updateEvent: async (eventId, data) => {
+    await FS.updateEvent(eventId, data);
+  },
+
+  deleteEvent: async (eventId) => {
+    await FS.deleteEvent(eventId);
   },
 }));

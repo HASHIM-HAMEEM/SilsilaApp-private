@@ -1,0 +1,138 @@
+/**
+ * Firebase Authentication service for Silsila.
+ * Supports: email/password sign-in, sign-up, Google Sign-In (via expo-auth-session), sign-out.
+ * On first sign-in, creates a Firestore user document.
+ */
+import {
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut as firebaseSignOut,
+  GoogleAuthProvider,
+  signInWithCredential,
+  onAuthStateChanged,
+  updateProfile as updateFirebaseProfile,
+  type User as FirebaseUser,
+  type Unsubscribe,
+} from 'firebase/auth';
+import { auth } from './firebase';
+import { getUser, createUser } from './firestore';
+import type { User } from '@/types';
+
+// ─── Admin email — auto-assigned admin role ───────────────────────────────────
+const ADMIN_EMAIL = 'admin@silsila.app';
+
+// ─── Map Firebase user to app User ───────────────────────────────────────────
+async function resolveAppUser(firebaseUser: FirebaseUser): Promise<User> {
+  // Check if Firestore user doc exists
+  const existing = await getUser(firebaseUser.uid);
+  if (existing) return existing;
+
+  // First sign-in — create Firestore user doc
+  const isAdmin = firebaseUser.email?.toLowerCase() === ADMIN_EMAIL;
+  const newUser: Omit<User, 'id'> = {
+    role: isAdmin ? 'admin' : 'user',
+    fullName: firebaseUser.displayName ?? firebaseUser.email?.split('@')[0] ?? 'User',
+    email: firebaseUser.email ?? '',
+    phone: firebaseUser.phoneNumber ?? '',
+    avatarUrl: firebaseUser.photoURL ?? undefined,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+  };
+  await createUser(firebaseUser.uid, newUser);
+  return { id: firebaseUser.uid, ...newUser };
+}
+
+// ─── Email/Password Sign-In ───────────────────────────────────────────────────
+export async function signInWithEmail(
+  email: string,
+  password: string,
+): Promise<{ success: boolean; user?: User; error?: string }> {
+  try {
+    const cred = await signInWithEmailAndPassword(auth, email, password);
+    const user = await resolveAppUser(cred.user);
+    return { success: true, user };
+  } catch (err: unknown) {
+    const code = (err as { code?: string }).code ?? '';
+    const messages: Record<string, string> = {
+      'auth/user-not-found': 'No account found with that email.',
+      'auth/wrong-password': 'Incorrect password.',
+      'auth/invalid-credential': 'Incorrect email or password.',
+      'auth/too-many-requests': 'Too many attempts. Please try again later.',
+      'auth/user-disabled': 'This account has been disabled.',
+      'auth/invalid-email': 'Please enter a valid email address.',
+    };
+    return { success: false, error: messages[code] ?? 'Sign-in failed. Please try again.' };
+  }
+}
+
+// ─── Email/Password Sign-Up ───────────────────────────────────────────────────
+export async function signUpWithEmail(data: {
+  fullName: string;
+  email: string;
+  phone: string;
+  password: string;
+}): Promise<{ success: boolean; user?: User; error?: string }> {
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, data.email, data.password);
+    // Update Firebase display name
+    await updateFirebaseProfile(cred.user, { displayName: data.fullName });
+    // Create Firestore user doc
+    const isAdmin = data.email.toLowerCase() === ADMIN_EMAIL;
+    const newUser: Omit<User, 'id'> = {
+      role: isAdmin ? 'admin' : 'user',
+      fullName: data.fullName,
+      email: data.email,
+      phone: data.phone,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    await createUser(cred.user.uid, newUser);
+    return { success: true, user: { id: cred.user.uid, ...newUser } };
+  } catch (err: unknown) {
+    const code = (err as { code?: string }).code ?? '';
+    const messages: Record<string, string> = {
+      'auth/email-already-in-use': 'An account with this email already exists.',
+      'auth/weak-password': 'Password must be at least 6 characters.',
+      'auth/invalid-email': 'Please enter a valid email address.',
+    };
+    return { success: false, error: messages[code] ?? 'Sign-up failed. Please try again.' };
+  }
+}
+
+// ─── Google Sign-In (via expo-auth-session token exchange) ───────────────────
+export async function signInWithGoogleCredential(
+  idToken: string,
+): Promise<{ success: boolean; user?: User; error?: string }> {
+  try {
+    const credential = GoogleAuthProvider.credential(idToken);
+    const cred = await signInWithCredential(auth, credential);
+    const user = await resolveAppUser(cred.user);
+    return { success: true, user };
+  } catch (err: unknown) {
+    const code = (err as { code?: string }).code ?? '';
+    return { success: false, error: `Google sign-in failed (${code}). Please try again.` };
+  }
+}
+
+// ─── Sign Out ─────────────────────────────────────────────────────────────────
+export async function signOut(): Promise<void> {
+  await firebaseSignOut(auth);
+}
+
+// ─── Auth State Listener ──────────────────────────────────────────────────────
+export function onAuthStateChange(
+  callback: (user: User | null, loading: boolean) => void,
+): Unsubscribe {
+  return onAuthStateChanged(auth, async (firebaseUser) => {
+    if (!firebaseUser) {
+      callback(null, false);
+      return;
+    }
+    try {
+      const user = await resolveAppUser(firebaseUser);
+      callback(user, false);
+    } catch {
+      callback(null, false);
+    }
+  });
+}

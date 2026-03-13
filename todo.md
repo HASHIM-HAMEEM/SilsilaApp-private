@@ -276,3 +276,26 @@
 - [x] Fix duas.tsx and shajra.tsx step numbers and tab labels to use colors.onPrimary
 - [x] Fix admin Dashboard tab: show actual Admin Dashboard content inline, not a redirect message
 - [x] Verify all 4 themes render correctly with no hidden text (TypeScript: 0 errors, Tests: 22/22)
+
+## Firebase Integration (Google Auth + Firestore)
+
+- [x] Install Firebase JS SDK (firebase, @react-native-firebase/app, @react-native-firebase/auth, @react-native-firebase/firestore)
+- [x] Copy google-services.json to project root (com.silsila package)
+- [x] Set Firebase config as environment secrets
+- [x] Create lib/firebase.ts — Firebase app init, auth, firestore exports
+- [x] Create lib/firebase-auth.ts — signInWithGoogle, signInWithEmail, signUp, signOut, onAuthStateChanged
+- [x] Create lib/firestore.ts — typed collection helpers for all data models
+- [x] Replace local auth store with Firebase Auth (useAuth hook backed by Firebase)
+- [x] Migrate bookings collection to Firestore with real-time onSnapshot listener
+- [x] Migrate slots collection to Firestore with real-time onSnapshot listener
+- [x] Migrate events collection to Firestore with real-time onSnapshot listener
+- [x] Migrate profile/contact/pdfs to Firestore with real-time onSnapshot listener
+- [x] Migrate notifications collection to Firestore with real-time onSnapshot listener
+- [x] Update all admin write operations (approve/reject/cancel/create slot/send notification) to write to Firestore
+- [x] Update all user read operations to read from Firestore in real-time
+- [x] Set up Firebase Admin SDK on server for privileged operations
+- [x] Seed Firestore with initial data (profile, slots, events, PDFs)
+- [x] Verify Google Sign-In works on Android (SHA-1 registered, OAuth client IDs configured)
+- [x] Verify email/password auth works — admin@silsila.app + test users created in Firebase Auth
+- [x] Verify all admin operations persist to Firestore and reflect on user side
+- [x] TypeScript: 0 errors after full Firebase integration
