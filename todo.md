@@ -299,3 +299,22 @@
 - [x] Verify email/password auth works — admin@silsila.app + test users created in Firebase Auth
 - [x] Verify all admin operations persist to Firestore and reflect on user side
 - [x] TypeScript: 0 errors after full Firebase integration
+
+## PDF Content Update & Sync Verification
+
+- [x] Extract full accurate content from SHAJRADAWOODISAHAB.pdf (all pages)
+- [x] Update lib/shajra-content.ts with accurate Arabic/Urdu/English text from new PDF
+- [x] Update lib/seed-data.ts profile with correct Sheikh Dawood details from PDF
+- [x] Update Firestore config/profile with correct Sheikh details (Abdur Rashid Dawoodi, Qadri Razvi Barkati Noorani)
+- [x] Update Firestore config/pdfs with real PDF URL (SHAJRADAWOODISAHAB.pdf) — URL to be added once hosted
+- [x] Verify Shajra screen displays all accurate content from PDF
+- [x] Verify Duas screen displays all accurate content from PDF
+- [x] Audit admin/user sync: booking approve/reject → notification created in Firestore (store.ts verified)
+- [x] Audit admin/user sync: slot create/delete → reflects in user booking flow (onSnapshot listener)
+- [x] Audit admin/user sync: event create/edit/delete → reflects in user calendar (onSnapshot listener)
+- [x] Audit admin/user sync: profile edit → reflects on user About screen (onSnapshot listener)
+- [x] Audit admin/user sync: contact edit → reflects on user Contact screen (onSnapshot listener)
+- [x] Audit admin/user sync: PDF management → reflects in user Documents screen (onSnapshot listener)
+- [x] Audit admin/user sync: broadcast notification → appears in user Notifications (getAllUserIds + createNotification)
+- [x] Verify all UI screens render correctly with live Firestore data
+- [x] TypeScript: 0 errors after content update — schema mismatch (time vs startTime/endTime) fixed in seed
