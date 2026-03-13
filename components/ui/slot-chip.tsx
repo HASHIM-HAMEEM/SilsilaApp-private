@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, Text, StyleSheet } from 'react-native';
 import { useColors } from '@/hooks/use-colors';
+import { useResponsive } from '@/hooks/use-responsive';
 
 interface SlotChipProps {
   startTime: string;
@@ -12,6 +13,7 @@ interface SlotChipProps {
 
 export function SlotChip({ startTime, endTime, selected, onPress, disabled }: SlotChipProps) {
   const colors = useColors();
+  const { fs } = useResponsive();
   return (
     <Pressable
       onPress={onPress}
@@ -28,11 +30,11 @@ export function SlotChip({ startTime, endTime, selected, onPress, disabled }: Sl
       accessibilityRole="button"
       accessibilityLabel={`${startTime} to ${endTime}`}
     >
-      <Text style={[styles.time, { color: selected ? '#FFFFFF' : colors.foreground }]}>
+      <Text style={[styles.time, { color: selected ? '#FFFFFF' : colors.foreground, fontSize: fs(14) }]}>
         {startTime}
       </Text>
-      <Text style={[styles.sep, { color: selected ? 'rgba(255,255,255,0.6)' : colors.muted }]}>–</Text>
-      <Text style={[styles.time, { color: selected ? 'rgba(255,255,255,0.85)' : colors.muted }]}>
+      <Text style={[styles.sep, { color: selected ? 'rgba(255,255,255,0.6)' : colors.muted, fontSize: fs(14) }]}>–</Text>
+      <Text style={[styles.time, { color: selected ? 'rgba(255,255,255,0.85)' : colors.muted, fontSize: fs(14) }]}>
         {endTime}
       </Text>
     </Pressable>
@@ -44,12 +46,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 11,
     borderRadius: 10,
     borderWidth: 1,
     gap: 4,
+    minHeight: 44,
   },
-  time: { fontSize: 14, fontWeight: '500' },
-  sep: { fontSize: 14 },
+  time: { fontWeight: '500' },
+  sep: {},
   disabled: { opacity: 0.35 },
 });

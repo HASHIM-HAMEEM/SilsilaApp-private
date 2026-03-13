@@ -1,4 +1,5 @@
 import React from 'react';
+import { useResponsive } from '@/hooks/use-responsive';
 import { FlatList, View, Text, Pressable, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ScreenContainer } from '@/components/screen-container';
@@ -27,6 +28,8 @@ export default function NotificationsScreen() {
   const colors = useColors();
   const { user } = useAuthStore();
   const { notifications, markNotificationRead, getUnreadCount } = useAppDataStore();
+  const { hPad, fs, isTablet, contentWidth, width } = useResponsive();
+  const innerWidth = isTablet ? Math.min(contentWidth, width) : width;
 
   const userNotifications = user
     ? [...notifications]
@@ -77,14 +80,15 @@ export default function NotificationsScreen() {
 
   return (
     <ScreenContainer>
+      <View style={{ width: innerWidth, alignSelf: isTablet ? 'center' : undefined, flex: 1 }}>
       {/* ── Header ── */}
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingHorizontal: hPad }]}>
         <Pressable
           onPress={() => router.back()}
           style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.6 }]}
         >
-          <IconSymbol name="chevron.left" size={16} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>Back</Text>
+          <IconSymbol name="chevron.left" size={fs(16)} color={colors.primary} />
+          <Text style={[styles.backText, { color: colors.primary, fontSize: fs(14) }]}>Back</Text>
         </Pressable>
         <View style={styles.headerRight}>
           {unread > 0 && (
@@ -92,14 +96,14 @@ export default function NotificationsScreen() {
               onPress={markAllRead}
               style={({ pressed }) => [styles.markAllBtn, pressed && { opacity: 0.6 }]}
             >
-              <Text style={[styles.markAllText, { color: colors.primary }]}>Mark all read</Text>
+              <Text style={[styles.markAllText, { color: colors.primary, fontSize: fs(14) }]}>Mark all read</Text>
             </Pressable>
           )}
         </View>
       </View>
 
-      <View style={styles.pageHead}>
-        <Text style={[styles.pageTitle, { color: colors.foreground }]}>Notifications</Text>
+      <View style={[styles.pageHead, { paddingHorizontal: hPad }]}>
+        <Text style={[styles.pageTitle, { color: colors.foreground, fontSize: fs(28) }]}>Notifications</Text>
         {unread > 0 && (
           <View style={[styles.unreadBadge, { backgroundColor: colors.primary }]}>
             <Text style={styles.unreadBadgeText}>{unread}</Text>
@@ -107,7 +111,7 @@ export default function NotificationsScreen() {
         )}
       </View>
 
-      <View style={[styles.divider, { backgroundColor: colors.border }]} />
+      <View style={[styles.divider, { backgroundColor: colors.border, marginHorizontal: hPad }]} />
 
       {userNotifications.length === 0 ? (
         <View style={styles.emptyWrap}>
@@ -123,11 +127,13 @@ export default function NotificationsScreen() {
           keyExtractor={item => item.id}
           renderItem={renderItem}
           showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: 40 }}
           ItemSeparatorComponent={() => (
             <View style={[styles.separator, { backgroundColor: colors.border }]} />
           )}
         />
       )}
+      </View>
     </ScreenContainer>
   );
 }
@@ -159,9 +165,9 @@ const styles = StyleSheet.create({
   // Notification row
   row: {
     flexDirection: 'row', alignItems: 'flex-start',
-    paddingVertical: 14, paddingRight: 20, gap: 12,
+    paddingVertical: 14, paddingRight: 20, gap: 12, paddingLeft: 8,
   },
-  unreadBar: { width: 3, alignSelf: 'stretch', borderRadius: 2, marginLeft: 8 },
+  unreadBar: { width: 3, alignSelf: 'stretch', borderRadius: 2 },
   iconWrap: {
     width: 34, height: 34, borderRadius: 8,
     alignItems: 'center', justifyContent: 'center', marginTop: 1,

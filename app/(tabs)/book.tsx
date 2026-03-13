@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useResponsive } from '@/hooks/use-responsive';
 import {
   ScrollView, View, Text, Pressable, TextInput,
   StyleSheet, KeyboardAvoidingView, Platform, Alert,
@@ -24,6 +25,7 @@ export default function BookScreen() {
   const { user, isAuthenticated } = useAuthStore();
   const { slots, bookings, createBooking } = useAppDataStore();
   const { showToast } = useToast();
+  const { hPad, fs, isTablet, contentWidth, width } = useResponsive();
 
   const [step, setStep] = useState<'date' | 'slot' | 'form' | 'success'>('date');
   const [selectedDate, setSelectedDate] = useState('');
@@ -146,12 +148,14 @@ export default function BookScreen() {
     setErrors({});
   };
 
+  const innerWidth = isTablet ? Math.min(contentWidth, width) : width;
+
   // ── Auth gate ──────────────────────────────────────────────────────────────
   if (!isAuthenticated) {
     return (
       <ScreenContainer>
-        <View style={styles.pageHead}>
-          <Text style={[styles.pageTitle, { color: colors.foreground }]}>Request Mulaqat</Text>
+        <View style={[styles.pageHead, { paddingHorizontal: hPad }]}>
+          <Text style={[styles.pageTitle, { color: colors.foreground, fontSize: fs(28) }]}>Request Mulaqat</Text>
         </View>
         <View style={styles.authGate}>
           <EmptyState
@@ -170,16 +174,16 @@ export default function BookScreen() {
   if (step === 'success') {
     return (
       <ScreenContainer>
-        <View style={styles.pageHead}>
-          <Text style={[styles.pageTitle, { color: colors.foreground }]}>Mulaqat Requested</Text>
+        <View style={[styles.pageHead, { paddingHorizontal: hPad }]}>
+          <Text style={[styles.pageTitle, { color: colors.foreground, fontSize: fs(28) }]}>Mulaqat Requested</Text>
         </View>
-        <View style={[styles.divider, { backgroundColor: colors.border }]} />
-        <View style={styles.successContainer}>
+        <View style={[styles.divider, { backgroundColor: colors.border, marginHorizontal: hPad }]} />
+        <View style={[styles.successContainer, { paddingHorizontal: isTablet ? hPad * 2 : 32 }]}>
           <View style={[styles.successIconWrap, { backgroundColor: colors.primaryMuted }]}>
             <IconSymbol name="checkmark.circle.fill" size={44} color={colors.primary} />
           </View>
-          <Text style={[styles.successTitle, { color: colors.foreground }]}>Jazakallah Khair</Text>
-          <Text style={[styles.successDesc, { color: colors.muted }]}>
+          <Text style={[styles.successTitle, { color: colors.foreground, fontSize: fs(22) }]}>Jazakallah Khair</Text>
+          <Text style={[styles.successDesc, { color: colors.muted, fontSize: fs(15), lineHeight: fs(22) }]}>
             Your Mulaqat request has been submitted and is awaiting the Sheikh's approval. You will be notified once it is reviewed.
           </Text>
           {selectedSlot && (
@@ -213,39 +217,40 @@ export default function BookScreen() {
     <ScreenContainer>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={[styles.scroll, { paddingBottom: 40 }]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
+          <View style={{ width: innerWidth, alignSelf: isTablet ? 'center' : undefined }}>
           {/* Page heading */}
-          <View style={styles.pageHead}>
-            <Text style={[styles.pageTitle, { color: colors.foreground }]}>Request Mulaqat</Text>
+          <View style={[styles.pageHead, { paddingHorizontal: hPad }]}>
+            <Text style={[styles.pageTitle, { color: colors.foreground, fontSize: fs(28) }]}>Request Mulaqat</Text>
           </View>
 
           {/* Step breadcrumb — Notion-style inline */}
-          <View style={styles.breadcrumb}>
+          <View style={[styles.breadcrumb, { paddingHorizontal: hPad }]}>
             {STEPS.map((s, i) => (
               <React.Fragment key={s}>
                 <Text style={[
                   styles.breadcrumbStep,
-                  { color: i === stepIndex ? colors.foreground : colors.muted },
+                  { color: i === stepIndex ? colors.foreground : colors.muted, fontSize: fs(13) },
                   i === stepIndex && styles.breadcrumbActive,
                 ]}>
                   {s}
                 </Text>
                 {i < STEPS.length - 1 && (
-                  <IconSymbol name="chevron.right" size={11} color={colors.muted} />
+                  <IconSymbol name="chevron.right" size={fs(11)} color={colors.muted} />
                 )}
               </React.Fragment>
             ))}
           </View>
 
-          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+          <View style={[styles.divider, { backgroundColor: colors.border, marginHorizontal: hPad }]} />
 
           {/* ── Step: Date ── */}
           {step === 'date' && (
-            <View style={styles.section}>
-              <Text style={[styles.sectionLabel, { color: colors.muted }]}>SELECT A DATE</Text>
+            <View style={[styles.section, { paddingHorizontal: hPad }]}>
+              <Text style={[styles.sectionLabel, { color: colors.muted, fontSize: fs(11) }]}>SELECT A DATE</Text>
 
               {/* Week navigation */}
               <View style={styles.weekNav}>
@@ -310,7 +315,7 @@ export default function BookScreen() {
                 })}
               </View>
 
-              <Text style={[styles.hint, { color: colors.muted }]}>
+              <Text style={[styles.hint, { color: colors.muted, fontSize: fs(12) }]}>
                 Dates with a dot have available slots.
               </Text>
             </View>
@@ -318,7 +323,7 @@ export default function BookScreen() {
 
           {/* ── Step: Slot ── */}
           {step === 'slot' && (
-            <View style={styles.section}>
+            <View style={[styles.section, { paddingHorizontal: hPad }]}>
               <Pressable
                 onPress={() => setStep('date')}
                 style={({ pressed }) => [styles.backRow, pressed && { opacity: 0.6 }]}
@@ -327,10 +332,10 @@ export default function BookScreen() {
                 <Text style={[styles.backText, { color: colors.primary }]}>Back</Text>
               </Pressable>
 
-              <Text style={[styles.sectionLabel, { color: colors.muted }]}>
+              <Text style={[styles.sectionLabel, { color: colors.muted, fontSize: fs(11) }]}>
                 {dayjs(selectedDate).format('dddd, MMMM D').toUpperCase()}
               </Text>
-              <Text style={[styles.sectionSubtitle, { color: colors.muted }]}>
+              <Text style={[styles.sectionSubtitle, { color: colors.muted, fontSize: fs(14) }]}>
                 Select an available time for your Mulaqat.
               </Text>
 
@@ -358,7 +363,7 @@ export default function BookScreen() {
                         >
                           <View style={styles.slotRowLeft}>
                             <IconSymbol name="clock" size={14} color={isSelected ? colors.primary : colors.muted} />
-                            <Text style={[styles.slotTime, { color: isSelected ? colors.primary : colors.foreground }]}>
+                            <Text style={[styles.slotTime, { color: isSelected ? colors.primary : colors.foreground, fontSize: fs(15) }]}>
                               {slot.startTime} – {slot.endTime}
                             </Text>
                           </View>
@@ -379,7 +384,7 @@ export default function BookScreen() {
 
           {/* ── Step: Form ── */}
           {step === 'form' && selectedSlot && (
-            <View style={styles.section}>
+            <View style={[styles.section, { paddingHorizontal: hPad }]}>
               <Pressable
                 onPress={() => setStep('slot')}
                 style={({ pressed }) => [styles.backRow, pressed && { opacity: 0.6 }]}
@@ -388,7 +393,7 @@ export default function BookScreen() {
                 <Text style={[styles.backText, { color: colors.primary }]}>Back</Text>
               </Pressable>
 
-              <Text style={[styles.sectionLabel, { color: colors.muted }]}>MUREED DETAILS</Text>
+              <Text style={[styles.sectionLabel, { color: colors.muted, fontSize: fs(11) }]}>MUREED DETAILS</Text>
 
               {/* Slot summary */}
               <View style={[styles.slotSummary, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -461,6 +466,7 @@ export default function BookScreen() {
             </View>
           )}
 
+          </View>
           <View style={styles.bottomSpacer} />
         </ScrollView>
       </KeyboardAvoidingView>
@@ -469,28 +475,28 @@ export default function BookScreen() {
 }
 
 const styles = StyleSheet.create({
-  scroll: { paddingBottom: 32 },
+  scroll: {},
   authGate: { flex: 1, justifyContent: 'center' },
 
   // Page heading
-  pageHead: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
-  pageTitle: { fontSize: 28, fontWeight: '700', letterSpacing: -0.5 },
+  pageHead: { paddingTop: 20, paddingBottom: 12 },
+  pageTitle: { fontWeight: '700', letterSpacing: -0.5 },
 
   // Breadcrumb
   breadcrumb: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingHorizontal: 20, paddingBottom: 12,
+    paddingBottom: 12,
   },
-  breadcrumbStep: { fontSize: 13, fontWeight: '400' },
+  breadcrumbStep: { fontWeight: '400' },
   breadcrumbActive: { fontWeight: '600' },
 
-  divider: { height: StyleSheet.hairlineWidth, marginHorizontal: 20, marginBottom: 24 },
+  divider: { height: StyleSheet.hairlineWidth, marginBottom: 24 },
 
   // Section
-  section: { paddingHorizontal: 20, gap: 16 },
-  sectionLabel: { fontSize: 11, fontWeight: '600', letterSpacing: 0.8 },
-  sectionSubtitle: { fontSize: 14, marginTop: -8 },
-  hint: { fontSize: 12, marginTop: -4 },
+  section: { gap: 16 },
+  sectionLabel: { fontWeight: '600', letterSpacing: 0.8 },
+  sectionSubtitle: { marginTop: -8 },
+  hint: { marginTop: -4 },
 
   // Back row
   backRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: -4 },

@@ -173,19 +173,23 @@ export const SEED_CONTACT: ContactDetails = {
 // Generate slots for the next 30 days (excluding Fridays and Sundays)
 function generateSlots(): AppointmentSlot[] {
   const slots: AppointmentSlot[] = [];
-  // Use UTC-based date arithmetic to avoid timezone issues
-  const todayUTC = new Date();
-  const todayStr = todayUTC.toISOString().split('T')[0];
-  const [y, m, d] = todayStr.split('-').map(Number);
+  // Use UTC noon to ensure consistent date parsing across all timezones
+  const now = new Date();
+  const y = now.getUTCFullYear();
+  const m = now.getUTCMonth();
+  const d = now.getUTCDate();
   let slotId = 1;
 
   for (let i = 1; i <= 30; i++) {
-    const date = new Date(Date.UTC(y, m - 1, d + i));
-    const dayOfWeek = date.getUTCDay(); // 0=Sun, 6=Sat
+    const date = new Date(Date.UTC(y, m, d + i, 12, 0, 0)); // noon UTC avoids DST edge cases
+    const dateStr = date.toISOString().split('T')[0];
+    // Parse the date string directly to get the correct weekday regardless of timezone
+    const [dy, dm, dd] = dateStr.split('-').map(Number);
+    // Use Date constructor with explicit year/month/day at noon local to get correct weekday
+    const localDate = new Date(dy, dm - 1, dd, 12, 0, 0);
+    const dayOfWeek = localDate.getDay(); // 0=Sun, 6=Sat — uses local timezone
     // Skip Saturday (6) and Sunday (0)
     if (dayOfWeek === 0 || dayOfWeek === 6) continue;
-
-    const dateStr = date.toISOString().split('T')[0];
     const times = [
       { start: '08:00', end: '09:00' },
       { start: '09:30', end: '10:30' },

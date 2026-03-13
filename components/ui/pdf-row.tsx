@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useColors } from '@/hooks/use-colors';
+import { useResponsive } from '@/hooks/use-responsive';
 import { IconSymbol } from './icon-symbol';
 import type { PDFDocument } from '@/types';
 import dayjs from 'dayjs';
@@ -18,6 +19,7 @@ function formatFileSize(bytes?: number): string {
 
 export function PDFRow({ pdf, onPress }: PDFRowProps) {
   const colors = useColors();
+  const { fs } = useResponsive();
   const size = formatFileSize(pdf.fileSize);
 
   return (
@@ -31,33 +33,33 @@ export function PDFRow({ pdf, onPress }: PDFRowProps) {
     >
       {/* Icon */}
       <View style={[styles.iconWrap, { backgroundColor: colors.surface2 }]}>
-        <IconSymbol name="doc.text.fill" size={20} color={colors.primary} />
+        <IconSymbol name="doc.text.fill" size={fs(20)} color={colors.primary} />
       </View>
 
       {/* Content */}
       <View style={styles.content}>
-        <Text style={[styles.title, { color: colors.foreground }]} numberOfLines={1}>
+        <Text style={[styles.title, { color: colors.foreground, fontSize: fs(15) }]} numberOfLines={1}>
           {pdf.title}
         </Text>
         {pdf.description ? (
-          <Text style={[styles.desc, { color: colors.muted }]} numberOfLines={2}>
+          <Text style={[styles.desc, { color: colors.muted, fontSize: fs(13) }]} numberOfLines={2}>
             {pdf.description}
           </Text>
         ) : null}
         <View style={styles.metaRow}>
-          <Text style={[styles.metaText, { color: colors.muted }]}>
+          <Text style={[styles.metaText, { color: colors.muted, fontSize: fs(12) }]}>
             Updated {dayjs(pdf.updatedAt).format('MMM D, YYYY')}
           </Text>
           {size ? (
             <>
-              <Text style={[styles.dot, { color: colors.muted }]}>·</Text>
-              <Text style={[styles.metaText, { color: colors.muted }]}>{size}</Text>
+              <Text style={[styles.dot, { color: colors.muted, fontSize: fs(12) }]}>·</Text>
+              <Text style={[styles.metaText, { color: colors.muted, fontSize: fs(12) }]}>{size}</Text>
             </>
           ) : null}
         </View>
       </View>
 
-      <IconSymbol name="chevron.right" size={14} color={colors.muted} />
+      <IconSymbol name="chevron.right" size={fs(14)} color={colors.muted} />
     </Pressable>
   );
 }
@@ -71,7 +73,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: 10,
     gap: 12,
-    // No shadow — Notion-style flat
   },
   iconWrap: {
     width: 40, height: 40, borderRadius: 8,
@@ -79,9 +80,9 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   content: { flex: 1, gap: 3 },
-  title: { fontSize: 15, fontWeight: '600', letterSpacing: -0.1 },
-  desc: { fontSize: 13, lineHeight: 18 },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 1 },
-  metaText: { fontSize: 12 },
-  dot: { fontSize: 12 },
+  title: { fontWeight: '600', letterSpacing: -0.1 },
+  desc: { lineHeight: 18 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 1, flexWrap: 'wrap' },
+  metaText: {},
+  dot: {},
 });

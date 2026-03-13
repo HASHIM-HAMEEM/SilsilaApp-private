@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useResponsive } from '@/hooks/use-responsive';
 import {
   ScrollView, View, Text, Pressable, TextInput, StyleSheet, Alert, FlatList, KeyboardAvoidingView, Platform,
 } from 'react-native';
@@ -43,6 +44,8 @@ export default function AdminScreen() {
     sendNotification,
   } = useAppDataStore();
   const { showToast } = useToast();
+  const { hPad, fs, isTablet, contentWidth, width } = useResponsive();
+  const innerWidth = isTablet ? Math.min(contentWidth, width) : width;
 
   const [activeTab, setActiveTab] = useState<AdminTab>('bookings');
 
@@ -234,25 +237,25 @@ export default function AdminScreen() {
   return (
     <ScreenContainer>
       {/* ── Notion-style page heading ── */}
-      <View style={styles.pageHead}>
+      <View style={[styles.pageHead, { paddingHorizontal: hPad }]}>
         <Pressable
           onPress={() => router.back()}
           style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.6 }]}
         >
-          <IconSymbol name="chevron.left" size={16} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>Back</Text>
+          <IconSymbol name="chevron.left" size={fs(16)} color={colors.primary} />
+          <Text style={[styles.backText, { color: colors.primary, fontSize: fs(14) }]}>Back</Text>
         </Pressable>
         <View style={styles.pageTitleRow}>
-          <Text style={[styles.pageTitle, { color: colors.foreground }]}>Admin Dashboard</Text>
+          <Text style={[styles.pageTitle, { color: colors.foreground, fontSize: fs(24) }]}>Admin Dashboard</Text>
           <View style={[styles.adminBadge, { backgroundColor: colors.primaryMuted }]}>
-            <Text style={[styles.adminBadgeText, { color: colors.primary }]}>Admin</Text>
+            <Text style={[styles.adminBadgeText, { color: colors.primary, fontSize: fs(11) }]}>Admin</Text>
           </View>
         </View>
       </View>
-      <View style={[styles.pageDivider, { backgroundColor: colors.border }]} />
+      <View style={[styles.pageDivider, { backgroundColor: colors.border, marginHorizontal: hPad }]} />
 
       {/* Stats row */}
-      <View style={styles.statsRow}>
+      <View style={[styles.statsRow, { paddingHorizontal: hPad }]}>
         {[
           { label: 'Pending', value: pendingBookings.length, color: colors.warning },
           { label: 'Bookings', value: allBookings.length, color: colors.primary },
@@ -266,7 +269,7 @@ export default function AdminScreen() {
       </View>
 
       {/* Tab scroll */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabScroll} contentContainerStyle={styles.tabScrollContent}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabScroll} contentContainerStyle={[styles.tabScrollContent, { paddingHorizontal: hPad }]}>
         {TABS.map(tab => {
           const isActive = activeTab === tab.key;
           const hasBadge = tab.key === 'bookings' && pendingBookings.length > 0;
@@ -281,8 +284,8 @@ export default function AdminScreen() {
               ]}
             >
               <View style={styles.tabInner}>
-                <IconSymbol name={tab.icon} size={15} color={isActive ? colors.primary : colors.muted} />
-                <Text style={[styles.tabLabel, { color: isActive ? colors.primary : colors.muted }]}>{tab.label}</Text>
+                <IconSymbol name={tab.icon} size={fs(15)} color={isActive ? colors.primary : colors.muted} />
+                <Text style={[styles.tabLabel, { color: isActive ? colors.primary : colors.muted, fontSize: fs(12) }]}>{tab.label}</Text>
                 {hasBadge && <View style={[styles.tabBadge, { backgroundColor: colors.warning }]}><Text style={styles.tabBadgeText}>{pendingBookings.length}</Text></View>}
               </View>
             </Pressable>
@@ -291,11 +294,12 @@ export default function AdminScreen() {
       </ScrollView>
 
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 48 }]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          <View style={{ width: innerWidth, alignSelf: isTablet ? 'center' : undefined }}>
 
           {/* ── BOOKINGS ── */}
           {activeTab === 'bookings' && (
-            <View style={styles.section}>
+            <View style={[styles.section, { paddingHorizontal: hPad }]}>
               {pendingBookings.length > 0 && (
                 <>
                   <SectionHeader title={`Pending Approval (${pendingBookings.length})`} />
@@ -346,7 +350,7 @@ export default function AdminScreen() {
 
           {/* ── SLOTS ── */}
           {activeTab === 'slots' && (
-            <View style={styles.section}>
+            <View style={[styles.section, { paddingHorizontal: hPad }]}>
               <SectionHeader title="Create New Slot" />
               <View style={[styles.formCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                 <TextField label="Date (YYYY-MM-DD)" value={newSlotDate} onChangeText={setNewSlotDate} placeholder="2026-04-01" keyboardType="numbers-and-punctuation" />
@@ -395,7 +399,7 @@ export default function AdminScreen() {
 
           {/* ── EVENTS ── */}
           {activeTab === 'events' && (
-            <View style={styles.section}>
+            <View style={[styles.section, { paddingHorizontal: hPad }]}>
               {showEventForm ? (
                 <>
                   <SectionHeader title={editingEventId ? 'Edit Event' : 'New Event'} />
@@ -450,7 +454,7 @@ export default function AdminScreen() {
 
           {/* ── PROFILE ── */}
           {activeTab === 'profile' && (
-            <View style={styles.section}>
+            <View style={[styles.section, { paddingHorizontal: hPad }]}>
               <SectionHeader title="Edit Profile Content" />
               <View style={[styles.formCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                 <TextField label="Full Name" value={profName} onChangeText={setProfName} placeholder="Dr. Sarah Mitchell" />
@@ -475,7 +479,7 @@ export default function AdminScreen() {
 
           {/* ── PDFs ── */}
           {activeTab === 'pdfs' && (
-            <View style={styles.section}>
+            <View style={[styles.section, { paddingHorizontal: hPad }]}>
               <SectionHeader title="Document 1" />
               <View style={[styles.formCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                 <TextField label="Title" value={pdf1Title} onChangeText={setPdf1Title} placeholder="Leadership Foundations Guide" />
@@ -498,7 +502,7 @@ export default function AdminScreen() {
 
           {/* ── CONTACT ── */}
           {activeTab === 'contact' && (
-            <View style={styles.section}>
+            <View style={[styles.section, { paddingHorizontal: hPad }]}>
               <SectionHeader title="Edit Contact Details" />
               <View style={[styles.formCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                 <TextField label="Phone" value={ctPhone} onChangeText={setCtPhone} placeholder="+1 (555) 234-5678" keyboardType="phone-pad" />
@@ -514,7 +518,7 @@ export default function AdminScreen() {
 
           {/* ── NOTIFICATIONS ── */}
           {activeTab === 'notifications' && (
-            <View style={styles.section}>
+            <View style={[styles.section, { paddingHorizontal: hPad }]}>
               <SectionHeader title="Send Notification to All Users" />
               <View style={[styles.formCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
                 <TextField label="Title" value={notifTitle} onChangeText={setNotifTitle} placeholder="Important update" />
@@ -530,7 +534,7 @@ export default function AdminScreen() {
             </View>
           )}
 
-          <View style={styles.bottomSpacer} />
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </ScreenContainer>
@@ -558,8 +562,8 @@ const styles = StyleSheet.create({
   tabLabel: { fontSize: 12, fontWeight: '600' },
   tabBadge: { width: 16, height: 16, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   tabBadgeText: { color: '#FFF', fontSize: 9, fontWeight: '700' },
-  scroll: { paddingBottom: 40 },
-  section: { paddingHorizontal: 20, paddingTop: 8 },
+  scroll: {},
+  section: { paddingTop: 8 },
   formCard: { borderRadius: 14, borderWidth: 1, padding: 16, gap: 14, marginBottom: 8 },
   row2: { flexDirection: 'row', gap: 12 },
   flex1: { flex: 1 },

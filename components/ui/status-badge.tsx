@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useColors } from '@/hooks/use-colors';
+import { useResponsive } from '@/hooks/use-responsive';
 import type { BookingStatus } from '@/types';
 
 interface StatusBadgeProps {
@@ -18,13 +19,14 @@ const STATUS_CONFIG: Record<BookingStatus, { label: string; colorKey: 'success' 
 
 export function StatusBadge({ status }: StatusBadgeProps) {
   const colors = useColors();
+  const { fs } = useResponsive();
   const config = STATUS_CONFIG[status];
   const color = colors[config.colorKey];
 
   return (
     <View style={[styles.badge, { backgroundColor: `${color}18` }]}>
       <View style={[styles.dot, { backgroundColor: color }]} />
-      <Text style={[styles.label, { color }]}>{config.label}</Text>
+      <Text style={[styles.label, { color, fontSize: fs(12) }]}>{config.label}</Text>
     </View>
   );
 }
@@ -40,5 +42,5 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   dot: { width: 6, height: 6, borderRadius: 3 },
-  label: { fontSize: 12, fontWeight: '600', letterSpacing: 0.2 },
+  label: { fontWeight: '600', letterSpacing: 0.2 },
 });

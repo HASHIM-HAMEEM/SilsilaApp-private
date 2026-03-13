@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, Pressable, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
+import {
+  View, Text, ScrollView, Pressable, StyleSheet,
+  KeyboardAvoidingView, Platform,
+} from 'react-native';
 import { useRouter } from 'expo-router';
 import { ScreenContainer } from '@/components/screen-container';
 import { Button } from '@/components/ui/button';
@@ -8,12 +11,14 @@ import { PageHeader } from '@/components/ui/page-header';
 import { useAuthStore } from '@/lib/store';
 import { useColors } from '@/hooks/use-colors';
 import { useToast } from '@/components/ui/toast';
+import { useResponsive } from '@/hooks/use-responsive';
 
 export default function SignUpScreen() {
   const router = useRouter();
   const colors = useColors();
   const { signUp } = useAuthStore();
   const { showToast } = useToast();
+  const { hPad, fs, isTablet, contentWidth, width } = useResponsive();
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -47,13 +52,30 @@ export default function SignUpScreen() {
     }
   };
 
+  const formWidth = isTablet ? Math.min(contentWidth, 480) : width;
+
   return (
     <ScreenContainer edges={['top', 'bottom', 'left', 'right']}>
       <PageHeader title="Create Account" showBack />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-          <Text style={[styles.subtitle, { color: colors.muted }]}>
-            Create your account to book and manage appointments.
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ flex: 1 }}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
+      >
+        <ScrollView
+          contentContainerStyle={[
+            styles.scroll,
+            {
+              paddingHorizontal: hPad,
+              alignSelf: isTablet ? 'center' : undefined,
+              width: formWidth,
+            },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          <Text style={[styles.subtitle, { color: colors.muted, fontSize: fs(15), lineHeight: fs(22) }]}>
+            Create your account to book and manage your Mulaqat.
           </Text>
 
           <View style={styles.form}>
@@ -96,12 +118,16 @@ export default function SignUpScreen() {
           </View>
 
           <View style={styles.footer}>
-            <Text style={[styles.footerText, { color: colors.muted }]}>Already have an account?</Text>
+            <Text style={[styles.footerText, { color: colors.muted, fontSize: fs(14) }]}>
+              Already have an account?
+            </Text>
             <Pressable
               onPress={() => router.back()}
               style={({ pressed }) => pressed && { opacity: 0.6 }}
             >
-              <Text style={[styles.footerLink, { color: colors.primary }]}> Sign in</Text>
+              <Text style={[styles.footerLink, { color: colors.primary, fontSize: fs(14) }]}>
+                {' '}Sign in
+              </Text>
             </Pressable>
           </View>
         </ScrollView>
@@ -111,10 +137,10 @@ export default function SignUpScreen() {
 }
 
 const styles = StyleSheet.create({
-  scroll: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 32 },
-  subtitle: { fontSize: 15, marginBottom: 28, lineHeight: 22 },
+  scroll: { flexGrow: 1, paddingBottom: 40 },
+  subtitle: { marginBottom: 28 },
   form: { gap: 16, marginBottom: 32 },
-  footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
-  footerText: { fontSize: 14 },
-  footerLink: { fontSize: 14, fontWeight: '600' },
+  footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap' },
+  footerText: {},
+  footerLink: { fontWeight: '600' },
 });

@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { useColors } from '@/hooks/use-colors';
+import { useResponsive } from '@/hooks/use-responsive';
 
 interface DetailItemProps {
   label: string;
@@ -9,11 +10,12 @@ interface DetailItemProps {
 
 export function DetailItem({ label, value }: DetailItemProps) {
   const colors = useColors();
+  const { fs } = useResponsive();
   return (
     <View style={styles.container}>
-      <Text style={[styles.label, { color: colors.muted }]}>{label}</Text>
+      <Text style={[styles.label, { color: colors.muted, fontSize: fs(12) }]}>{label}</Text>
       {typeof value === 'string' ? (
-        <Text style={[styles.value, { color: colors.foreground }]}>{value}</Text>
+        <Text style={[styles.value, { color: colors.foreground, fontSize: fs(15) }]}>{value}</Text>
       ) : value}
     </View>
   );
@@ -21,6 +23,6 @@ export function DetailItem({ label, value }: DetailItemProps) {
 
 const styles = StyleSheet.create({
   container: { gap: 4, paddingVertical: 12 },
-  label: { fontSize: 12, fontWeight: '500', letterSpacing: 0.3, textTransform: 'uppercase' },
-  value: { fontSize: 15, lineHeight: 22 },
+  label: { fontWeight: '500', letterSpacing: 0.3, textTransform: 'uppercase' },
+  value: { lineHeight: 22 },
 });

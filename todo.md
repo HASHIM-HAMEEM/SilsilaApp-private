@@ -133,3 +133,31 @@
 - [x] Update admin profile with Sheikh Dawood Qadiri details
 - [x] Update seed data with Islamic context (events = dars, halaqas, etc.)
 - [x] Add trilingual support labels (English, Arabic, Urdu) in Duas screen
+
+## Responsive UI Fixes — All Screens
+
+- [x] Create useResponsive hook (breakpoints: sm<375, md<430, lg<768, xl>=768)
+- [x] Create ResponsiveContainer wrapper (maxWidth + centered on tablet/web)
+- [x] Fix font sizes: use responsive scale (never hardcode px, use rem-equivalent scale)
+- [x] Fix Home screen: hero section clips on small phones, quick actions grid wraps badly on tablet
+- [x] Fix About screen: qualifications list overflows on small screens
+- [x] Fix Contact screen: action buttons stack correctly on all sizes
+- [x] Fix Onboarding: illustration/text ratio broken on small phones
+- [x] Fix Auth screens: form fields too wide on tablet/web, keyboard avoidance broken
+- [x] Fix Calendar: day cells too small on 320px, too large on tablet
+- [x] Fix Book/Mulaqat: week day buttons overflow on small phones
+- [x] Fix Documents screen: PDF rows clip on small screens
+- [x] Fix Account screen: avatar + name row wraps on small phones
+- [x] Fix Admin: tab bar overflows on small phones, section cards too wide on tablet
+- [x] Fix My Mulaqat: tab counts clip on 320px
+- [x] Fix Notifications: long notification text overflows
+- [x] Fix Settings: list rows don't stretch properly on tablet
+- [x] Fix Shajra screen: Arabic chain links overflow on small phones
+- [x] Fix Duas screen: Arabic text too large on small phones, too small on tablet
+- [x] Fix Button component: min-height and padding not consistent across sizes
+- [x] Fix TextField component: label clips on small screens
+- [x] Fix BookingCard: date/time row wraps badly on 320px
+- [x] Fix EventCard: category badge clips on small screens
+- [x] Fix PDFRow: icon + title + arrow don't align on all sizes
+- [x] Fix Tab bar: labels clip on small phones
+- [x] Fix all FlatList/ScrollView: contentContainerStyle missing paddingBottom for tab bar

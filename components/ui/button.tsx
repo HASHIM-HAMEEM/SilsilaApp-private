@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, Text, ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useColors } from '@/hooks/use-colors';
-import { cn } from '@/lib/utils';
+import { useResponsive } from '@/hooks/use-responsive';
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'destructive';
 type ButtonSize = 'sm' | 'md' | 'lg';
@@ -28,6 +28,7 @@ export function Button({
   icon,
 }: ButtonProps) {
   const colors = useColors();
+  const { fs } = useResponsive();
   const isDisabled = disabled || loading;
 
   const containerStyle = [
@@ -48,6 +49,8 @@ export function Button({
     : variant === 'destructive' ? '#FFFFFF'
     : colors.foreground;
 
+  const baseFontSize = size === 'sm' ? 13 : size === 'lg' ? 17 : 15;
+
   return (
     <Pressable
       onPress={onPress}
@@ -66,9 +69,7 @@ export function Button({
           {icon && <View style={styles.iconWrap}>{icon}</View>}
           <Text style={[
             styles.label,
-            size === 'sm' && styles.labelSm,
-            size === 'lg' && styles.labelLg,
-            { color: textColor },
+            { color: textColor, fontSize: fs(baseFontSize) },
           ]}>
             {label}
           </Text>
@@ -91,7 +92,5 @@ const styles = StyleSheet.create({
   disabled: { opacity: 0.45 },
   content: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   iconWrap: { marginRight: 2 },
-  label: { fontSize: 15, fontWeight: '600', letterSpacing: 0.1 },
-  labelSm: { fontSize: 13 },
-  labelLg: { fontSize: 17 },
+  label: { fontWeight: '600', letterSpacing: 0.1 },
 });

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useResponsive } from '@/hooks/use-responsive';
 import {
   ScrollView, View, Text, Pressable, Modal,
   KeyboardAvoidingView, Platform, StyleSheet, Alert,
@@ -54,6 +55,8 @@ export default function AccountScreen() {
   const colors = useColors();
   const { user, isAuthenticated, signOut } = useAuthStore();
   const { showToast } = useToast();
+  const { hPad, fs, isTablet, contentWidth, width } = useResponsive();
+  const innerWidth = isTablet ? Math.min(contentWidth, width) : width;
 
   const [showEditProfile, setShowEditProfile] = useState(false);
   const [editName, setEditName] = useState('');
@@ -93,17 +96,17 @@ export default function AccountScreen() {
   if (!isAuthenticated || !user) {
     return (
       <ScreenContainer>
-        <View style={styles.pageHead}>
-          <Text style={[styles.pageTitle, { color: colors.foreground }]}>Account</Text>
+        <View style={[styles.pageHead, { paddingHorizontal: hPad }]}>
+          <Text style={[styles.pageTitle, { color: colors.foreground, fontSize: fs(28) }]}>Account</Text>
         </View>
-        <View style={[styles.divider, { backgroundColor: colors.border }]} />
-        <View style={styles.guestContainer}>
-          <Avatar name="Guest" size={64} />
-          <Text style={[styles.guestTitle, { color: colors.foreground }]}>Sign in to your account</Text>
-          <Text style={[styles.guestDesc, { color: colors.muted }]}>
-            Create an account or sign in to book and manage your appointments.
+        <View style={[styles.divider, { backgroundColor: colors.border, marginHorizontal: hPad }]} />
+        <View style={[styles.guestContainer, { paddingHorizontal: isTablet ? hPad * 2 : 32 }]}>
+          <Avatar name="Guest" size={fs(64)} />
+          <Text style={[styles.guestTitle, { color: colors.foreground, fontSize: fs(20) }]}>Sign in to your account</Text>
+          <Text style={[styles.guestDesc, { color: colors.muted, fontSize: fs(15), lineHeight: fs(22) }]}>
+            Create an account or sign in to book and manage your Mulaqat.
           </Text>
-          <View style={styles.guestActions}>
+          <View style={[styles.guestActions, { width: isTablet ? Math.min(360, innerWidth - hPad * 2) : '100%' }]}>
             <Button label="Sign In" onPress={() => router.push('/(auth)/sign-in' as any)} fullWidth size="lg" />
             <Button label="Create Account" onPress={() => router.push('/(auth)/sign-up' as any)} variant="secondary" fullWidth size="lg" />
           </View>
@@ -114,16 +117,17 @@ export default function AccountScreen() {
 
   return (
     <ScreenContainer>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: 40 }]} showsVerticalScrollIndicator={false}>
+        <View style={{ width: innerWidth, alignSelf: isTablet ? 'center' : undefined }}>
 
         {/* ── Page heading ── */}
-        <View style={styles.pageHead}>
-          <Text style={[styles.pageTitle, { color: colors.foreground }]}>Account</Text>
+        <View style={[styles.pageHead, { paddingHorizontal: hPad }]}>
+          <Text style={[styles.pageTitle, { color: colors.foreground, fontSize: fs(28) }]}>Account</Text>
         </View>
-        <View style={[styles.divider, { backgroundColor: colors.border }]} />
+        <View style={[styles.divider, { backgroundColor: colors.border, marginHorizontal: hPad }]} />
 
         {/* ── Profile header ── */}
-        <View style={styles.profileSection}>
+        <View style={[styles.profileSection, { paddingHorizontal: hPad }]}>
           <Avatar name={user.fullName} imageUrl={user.avatarUrl} size={56} />
           <View style={styles.profileInfo}>
             <View style={styles.profileNameRow}>
@@ -152,10 +156,10 @@ export default function AccountScreen() {
           </Pressable>
         </View>
 
-        <View style={[styles.divider, { backgroundColor: colors.border }]} />
+        <View style={[styles.divider, { backgroundColor: colors.border, marginHorizontal: hPad }]} />
 
         {/* ── Bookings section ── */}
-        <View style={styles.listSection}>
+        <View style={[styles.listSection, { paddingHorizontal: hPad }]}>
           <Text style={[styles.sectionLabel, { color: colors.muted }]}>BOOKINGS</Text>
           <View style={[styles.listCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Row
@@ -170,7 +174,7 @@ export default function AccountScreen() {
         </View>
 
         {/* ── Notifications section ── */}
-        <View style={styles.listSection}>
+        <View style={[styles.listSection, { paddingHorizontal: hPad }]}>
           <Text style={[styles.sectionLabel, { color: colors.muted }]}>NOTIFICATIONS</Text>
           <View style={[styles.listCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Row
@@ -185,7 +189,7 @@ export default function AccountScreen() {
         </View>
 
         {/* ── App section ── */}
-        <View style={styles.listSection}>
+        <View style={[styles.listSection, { paddingHorizontal: hPad }]}>
           <Text style={[styles.sectionLabel, { color: colors.muted }]}>APP</Text>
           <View style={[styles.listCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Row icon="gear" label="Settings" onPress={() => router.push('/settings' as any)} colors={colors} />
@@ -198,7 +202,7 @@ export default function AccountScreen() {
 
         {/* ── Admin section (admin only) ── */}
         {user.role === 'admin' && (
-          <View style={styles.listSection}>
+          <View style={[styles.listSection, { paddingHorizontal: hPad }]}>
             <Text style={[styles.sectionLabel, { color: colors.muted }]}>ADMIN</Text>
             <View style={[styles.listCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
               <Row
@@ -214,7 +218,7 @@ export default function AccountScreen() {
         )}
 
         {/* ── Sign out ── */}
-        <View style={styles.signOutSection}>
+        <View style={[styles.signOutSection, { paddingHorizontal: hPad }]}>
           <Pressable
             onPress={handleSignOut}
             style={({ pressed }) => [
@@ -227,7 +231,7 @@ export default function AccountScreen() {
           </Pressable>
         </View>
 
-        <View style={styles.bottomSpacer} />
+        </View>
       </ScrollView>
 
       {/* ── Edit Profile Modal ── */}
@@ -283,16 +287,16 @@ export default function AccountScreen() {
 }
 
 const styles = StyleSheet.create({
-  scroll: { paddingBottom: 32 },
+  scroll: {},
 
-  pageHead: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
-  pageTitle: { fontSize: 28, fontWeight: '700', letterSpacing: -0.5 },
-  divider: { height: StyleSheet.hairlineWidth, marginHorizontal: 20, marginBottom: 24 },
+  pageHead: { paddingTop: 20, paddingBottom: 12 },
+  pageTitle: { fontWeight: '700', letterSpacing: -0.5 },
+  divider: { height: StyleSheet.hairlineWidth, marginBottom: 24 },
 
   // Profile header
   profileSection: {
     flexDirection: 'row', alignItems: 'flex-start',
-    paddingHorizontal: 20, paddingBottom: 24, gap: 14,
+    paddingBottom: 24, gap: 14,
   },
   profileInfo: { flex: 1, gap: 3 },
   profileNameRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useResponsive } from '@/hooks/use-responsive';
 import {
   ScrollView,
   Text,
@@ -273,6 +274,8 @@ export default function DuasScreen() {
   const router = useRouter();
   const colors = useColors();
   const [activeCategory, setActiveCategory] = useState('all');
+  const { hPad, fs, isTablet, contentWidth, width } = useResponsive();
+  const innerWidth = isTablet ? Math.min(contentWidth, width) : width;
 
   const filtered = activeCategory === 'all'
     ? DUAS
@@ -280,14 +283,15 @@ export default function DuasScreen() {
 
   return (
     <ScreenContainer>
+      <View style={{ width: innerWidth, alignSelf: isTablet ? 'center' : undefined, flex: 1 }}>
       {/* Header */}
-      <View style={[styles.header, { borderBottomColor: colors.border }]}>
+      <View style={[styles.header, { borderBottomColor: colors.border, paddingHorizontal: hPad }]}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={[styles.backText, { color: colors.primary }]}>‹ Back</Text>
+          <Text style={[styles.backText, { color: colors.primary, fontSize: fs(16) }]}>‹ Back</Text>
         </Pressable>
         <View style={styles.headerCenter}>
-          <Text style={[styles.headerTitle, { color: colors.foreground }]}>Daily Duas</Text>
-          <Text style={[styles.headerArabic, { color: colors.primary }]}>أذكار يومية</Text>
+          <Text style={[styles.headerTitle, { color: colors.foreground, fontSize: fs(16) }]}>Daily Duas</Text>
+          <Text style={[styles.headerArabic, { color: colors.primary, fontSize: fs(13) }]}>أذكار يومية</Text>
         </View>
         <View style={{ width: 60 }} />
       </View>
@@ -296,7 +300,7 @@ export default function DuasScreen() {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.filterRow}
+        contentContainerStyle={[styles.filterRow, { paddingHorizontal: hPad }]}
         style={[styles.filterBar, { borderBottomColor: colors.border }]}
       >
         {CATEGORIES.map((cat) => (
@@ -324,7 +328,7 @@ export default function DuasScreen() {
       </ScrollView>
 
       {/* Instruction */}
-      <View style={[styles.instructionBanner, { backgroundColor: colors.primaryMuted, borderColor: colors.primary }]}>
+      <View style={[styles.instructionBanner, { backgroundColor: colors.primaryMuted, borderColor: colors.primary, marginHorizontal: hPad }]}>
         <Text style={[styles.instructionText, { color: colors.primary }]}>
           Tap any dua to expand and see transliteration, Urdu, and English translation.
         </Text>
@@ -335,9 +339,10 @@ export default function DuasScreen() {
         data={filtered}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => <DuaCard dua={item} />}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[styles.list, { paddingHorizontal: hPad }]}
         showsVerticalScrollIndicator={false}
       />
+      </View>
     </ScreenContainer>
   );
 }
@@ -376,7 +381,6 @@ const styles = StyleSheet.create({
     flexGrow: 0,
   },
   filterRow: {
-    paddingHorizontal: 16,
     paddingVertical: 10,
     gap: 8,
   },
@@ -391,7 +395,6 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   instructionBanner: {
-    marginHorizontal: 16,
     marginTop: 12,
     marginBottom: 4,
     borderWidth: StyleSheet.hairlineWidth,
@@ -404,7 +407,7 @@ const styles = StyleSheet.create({
     lineHeight: 17,
   },
   list: {
-    padding: 16,
+    paddingVertical: 16,
     gap: 10,
     paddingBottom: 40,
   },

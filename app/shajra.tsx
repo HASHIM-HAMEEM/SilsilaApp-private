@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useResponsive } from '@/hooks/use-responsive';
 import {
   ScrollView,
   Text,
@@ -125,19 +126,22 @@ export default function ShajraScreen() {
   const router = useRouter();
   const colors = useColors();
   const [activeTab, setActiveTab] = useState<Tab>('silsila');
+  const { hPad, fs, isTablet, contentWidth, width } = useResponsive();
+  const innerWidth = isTablet ? Math.min(contentWidth, width) : width;
 
   return (
     <ScreenContainer>
+      <View style={{ width: innerWidth, alignSelf: isTablet ? 'center' : undefined, flex: 1 }}>
       {/* Header */}
-      <View style={[styles.header, { borderBottomColor: colors.border }]}>
+      <View style={[styles.header, { borderBottomColor: colors.border, paddingHorizontal: hPad }]}>
         <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={[styles.backText, { color: colors.primary }]}>‹ Back</Text>
+          <Text style={[styles.backText, { color: colors.primary, fontSize: fs(16) }]}>‹ Back</Text>
         </Pressable>
         <View style={styles.headerCenter}>
-          <Text style={[styles.headerTitle, { color: colors.foreground }]}>
+          <Text style={[styles.headerTitle, { color: colors.foreground, fontSize: fs(16) }]}>
             Shajra Tayyiba
           </Text>
-          <Text style={[styles.headerArabic, { color: colors.primary }]}>
+          <Text style={[styles.headerArabic, { color: colors.primary, fontSize: fs(13) }]}>
             شجرۂ طیّبہ
           </Text>
         </View>
@@ -148,7 +152,7 @@ export default function ShajraScreen() {
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.tabRow}
+        contentContainerStyle={[styles.tabRow, { paddingHorizontal: hPad }]}
         style={[styles.tabBar, { borderBottomColor: colors.border }]}
       >
         {TABS.map((tab) => (
@@ -166,7 +170,7 @@ export default function ShajraScreen() {
             <Text
               style={[
                 styles.tabLabel,
-                { color: activeTab === tab.key ? colors.primary : colors.muted },
+                { color: activeTab === tab.key ? colors.primary : colors.muted, fontSize: fs(13) },
               ]}
             >
               {tab.label}
@@ -174,7 +178,7 @@ export default function ShajraScreen() {
             <Text
               style={[
                 styles.tabArabic,
-                { color: activeTab === tab.key ? colors.primary : colors.muted },
+                { color: activeTab === tab.key ? colors.primary : colors.muted, fontSize: fs(10) },
               ]}
             >
               {tab.arabic}
@@ -212,14 +216,14 @@ export default function ShajraScreen() {
               isLast={index === SILSILA_CHAIN.length - 1}
             />
           )}
-          contentContainerStyle={styles.chainList}
+          contentContainerStyle={[styles.chainList, { paddingHorizontal: hPad }]}
           showsVerticalScrollIndicator={false}
         />
       )}
 
       {/* ── Darood Tab ── */}
       {activeTab === 'darood' && (
-        <ScrollView contentContainerStyle={styles.contentPad} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={[styles.contentPad, { paddingHorizontal: hPad }]} showsVerticalScrollIndicator={false}>
           <View style={[styles.contentCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Text style={[styles.contentCardTitle, { color: colors.foreground }]}>
               درود غوثیہ
@@ -261,7 +265,7 @@ export default function ShajraScreen() {
 
       {/* ── Awrad Tab ── */}
       {activeTab === 'awrad' && (
-        <ScrollView contentContainerStyle={styles.contentPad} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={[styles.contentPad, { paddingHorizontal: hPad }]} showsVerticalScrollIndicator={false}>
           <View style={[styles.infoBanner, { backgroundColor: colors.primaryMuted, borderColor: colors.primary }]}>
             <Text style={[styles.infoBannerText, { color: colors.primary }]}>
               {FATIHA_METHOD.description}
@@ -284,7 +288,7 @@ export default function ShajraScreen() {
 
       {/* ── Guidance Tab ── */}
       {activeTab === 'guidance' && (
-        <ScrollView contentContainerStyle={styles.contentPad} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={[styles.contentPad, { paddingHorizontal: hPad }]} showsVerticalScrollIndicator={false}>
           <View style={[styles.contentCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Text style={[styles.contentCardTitle, { color: colors.foreground }]}>
               {ZARURI_HIDAYAT.title}
@@ -311,6 +315,7 @@ export default function ShajraScreen() {
           </View>
         </ScrollView>
       )}
+      </View>
     </ScreenContainer>
   );
 }
@@ -334,7 +339,7 @@ const styles = StyleSheet.create({
   tab: { paddingHorizontal: 16, paddingVertical: 10, alignItems: 'center', gap: 1 },
   tabLabel: { fontSize: 13, fontWeight: '600' },
   tabArabic: { fontSize: 10, fontWeight: '400' },
-  chainList: { paddingHorizontal: 20, paddingBottom: 40 },
+  chainList: { paddingBottom: 40 },
   chainHeader: { paddingTop: 20, paddingBottom: 16, gap: 6 },
   chainHeaderTitle: { fontSize: 18, fontWeight: '700', textAlign: 'center', letterSpacing: -0.3 },
   chainHeaderSub: { fontSize: 14, fontWeight: '500', textAlign: 'center' },
@@ -367,7 +372,7 @@ const styles = StyleSheet.create({
   chainLinkArabic: { fontSize: 16, lineHeight: 26, textAlign: 'right' },
   chainLinkEnglish: { fontSize: 12, lineHeight: 17 },
   chainLinkRadi: { fontSize: 11, lineHeight: 16, textAlign: 'right', fontStyle: 'italic' },
-  contentPad: { padding: 16, gap: 12, paddingBottom: 40 },
+  contentPad: { paddingVertical: 16, gap: 12, paddingBottom: 40 },
   contentCard: {
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: 10,

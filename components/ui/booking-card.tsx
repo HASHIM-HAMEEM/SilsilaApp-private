@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useColors } from '@/hooks/use-colors';
+import { useResponsive } from '@/hooks/use-responsive';
 import { StatusBadge } from './status-badge';
 import { IconSymbol } from './icon-symbol';
 import type { Booking, AppointmentSlot } from '@/types';
@@ -14,6 +15,7 @@ interface BookingCardProps {
 
 export function BookingCard({ booking, slot, onPress }: BookingCardProps) {
   const colors = useColors();
+  const { fs } = useResponsive();
   const dateStr = slot ? dayjs(slot.date).format('ddd, MMM D, YYYY') : '—';
   const timeStr = slot ? `${slot.startTime} – ${slot.endTime}` : '—';
 
@@ -29,18 +31,18 @@ export function BookingCard({ booking, slot, onPress }: BookingCardProps) {
       {/* Header: date + status */}
       <View style={styles.header}>
         <View style={styles.dateWrap}>
-          <IconSymbol name="calendar" size={13} color={colors.muted} />
-          <Text style={[styles.date, { color: colors.foreground }]}>{dateStr}</Text>
+          <IconSymbol name="calendar" size={fs(13)} color={colors.muted} />
+          <Text style={[styles.date, { color: colors.foreground, fontSize: fs(14) }]}>{dateStr}</Text>
         </View>
         <StatusBadge status={booking.status} />
       </View>
 
       {/* Time */}
-      <Text style={[styles.time, { color: colors.muted }]}>{timeStr}</Text>
+      <Text style={[styles.time, { color: colors.muted, fontSize: fs(13) }]}>{timeStr}</Text>
 
       {/* Reason */}
       {booking.reason ? (
-        <Text style={[styles.reason, { color: colors.muted }]} numberOfLines={2}>
+        <Text style={[styles.reason, { color: colors.muted, fontSize: fs(13) }]} numberOfLines={2}>
           {booking.reason}
         </Text>
       ) : null}
@@ -48,7 +50,7 @@ export function BookingCard({ booking, slot, onPress }: BookingCardProps) {
       {/* Chevron */}
       {onPress && (
         <View style={styles.footer}>
-          <IconSymbol name="chevron.right" size={13} color={colors.muted} />
+          <IconSymbol name="chevron.right" size={fs(13)} color={colors.muted} />
         </View>
       )}
     </Pressable>
@@ -62,12 +64,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: 10,
     gap: 6,
-    // No shadow — Notion-style flat
   },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  dateWrap: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  date: { fontSize: 14, fontWeight: '600', letterSpacing: -0.1 },
-  time: { fontSize: 13, fontWeight: '400' },
-  reason: { fontSize: 13, lineHeight: 18 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6 },
+  dateWrap: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
+  date: { fontWeight: '600', letterSpacing: -0.1, flexShrink: 1 },
+  time: { fontWeight: '400' },
+  reason: { lineHeight: 18 },
   footer: { alignItems: 'flex-end', marginTop: 2 },
 });

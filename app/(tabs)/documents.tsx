@@ -6,65 +6,76 @@ import { PDFRow } from '@/components/ui/pdf-row';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useColors } from '@/hooks/use-colors';
 import { useAppDataStore } from '@/lib/store';
+import { useResponsive } from '@/hooks/use-responsive';
 
 export default function DocumentsScreen() {
   const router = useRouter();
   const colors = useColors();
   const { pdfs } = useAppDataStore();
+  const { hPad, fs, isTablet, contentWidth, width } = useResponsive();
   const sortedPdfs = [...pdfs].sort((a, b) => a.order - b.order);
+  const innerWidth = isTablet ? Math.min(contentWidth, width) : width;
 
   return (
     <ScreenContainer>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: 40 }]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={[styles.inner, { width: innerWidth, alignSelf: isTablet ? 'center' : undefined }]}>
 
-        {/* ── Page heading — Notion style ── */}
-        <View style={styles.pageHead}>
-          <Text style={[styles.pageTitle, { color: colors.foreground }]}>Documents</Text>
-          <Text style={[styles.pageSubtitle, { color: colors.muted }]}>
-            Guides and resources shared by the practice.
-          </Text>
+          {/* ── Page heading ── */}
+          <View style={[styles.pageHead, { paddingHorizontal: hPad }]}>
+            <Text style={[styles.pageTitle, { color: colors.foreground, fontSize: fs(28) }]}>
+              Documents
+            </Text>
+            <Text style={[styles.pageSubtitle, { color: colors.muted, fontSize: fs(15), lineHeight: fs(22) }]}>
+              Guides and resources shared by the Sheikh.
+            </Text>
+          </View>
+
+          {/* ── Divider ── */}
+          <View style={[styles.divider, { backgroundColor: colors.border, marginHorizontal: hPad }]} />
+
+          {/* ── Document list ── */}
+          <View style={[styles.listSection, { paddingHorizontal: hPad }]}>
+            <Text style={[styles.sectionLabel, { color: colors.muted, fontSize: fs(11) }]}>
+              AVAILABLE DOCUMENTS
+            </Text>
+
+            {sortedPdfs.length === 0 ? (
+              <EmptyState
+                icon="doc.fill"
+                title="No documents yet"
+                description="Documents will appear here when they are published."
+              />
+            ) : (
+              <View style={styles.list}>
+                {sortedPdfs.map(pdf => (
+                  <PDFRow
+                    key={pdf.id}
+                    pdf={pdf}
+                    onPress={() => router.push(`/pdf-viewer?id=${pdf.id}` as any)}
+                  />
+                ))}
+              </View>
+            )}
+          </View>
+
         </View>
-
-        {/* ── Divider ── */}
-        <View style={[styles.divider, { backgroundColor: colors.border }]} />
-
-        {/* ── Document list ── */}
-        <View style={styles.listSection}>
-          <Text style={[styles.sectionLabel, { color: colors.muted }]}>AVAILABLE DOCUMENTS</Text>
-
-          {sortedPdfs.length === 0 ? (
-            <EmptyState
-              icon="doc.fill"
-              title="No documents yet"
-              description="Documents will appear here when they are published."
-            />
-          ) : (
-            <View style={styles.list}>
-              {sortedPdfs.map(pdf => (
-                <PDFRow
-                  key={pdf.id}
-                  pdf={pdf}
-                  onPress={() => router.push(`/pdf-viewer?id=${pdf.id}` as any)}
-                />
-              ))}
-            </View>
-          )}
-        </View>
-
-        <View style={styles.bottomSpacer} />
       </ScrollView>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: { paddingBottom: 32 },
-  pageHead: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 16, gap: 6 },
-  pageTitle: { fontSize: 28, fontWeight: '700', letterSpacing: -0.5 },
-  pageSubtitle: { fontSize: 15, lineHeight: 22, fontWeight: '400' },
-  divider: { height: StyleSheet.hairlineWidth, marginHorizontal: 20, marginBottom: 24 },
-  listSection: { paddingHorizontal: 20 },
-  sectionLabel: { fontSize: 11, fontWeight: '600', letterSpacing: 0.8, marginBottom: 12 },
+  scroll: {},
+  inner: {},
+  pageHead: { paddingTop: 20, paddingBottom: 16, gap: 6 },
+  pageTitle: { fontWeight: '700', letterSpacing: -0.5 },
+  pageSubtitle: { fontWeight: '400' },
+  divider: { height: StyleSheet.hairlineWidth, marginBottom: 24 },
+  listSection: {},
+  sectionLabel: { fontWeight: '600', letterSpacing: 0.8, marginBottom: 12 },
   list: { gap: 0 },
-  bottomSpacer: { height: 16 },
 });

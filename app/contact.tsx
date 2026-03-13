@@ -5,11 +5,15 @@ import { ScreenContainer } from '@/components/screen-container';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useColors } from '@/hooks/use-colors';
 import { useAppDataStore } from '@/lib/store';
+import { useResponsive } from '@/hooks/use-responsive';
 
 export default function ContactScreen() {
   const router = useRouter();
   const colors = useColors();
   const { contact } = useAppDataStore();
+  const { hPad, fs, isTablet, contentWidth, width } = useResponsive();
+
+  const innerWidth = isTablet ? Math.min(contentWidth, width) : width;
 
   const contactActions = [
     {
@@ -46,149 +50,156 @@ export default function ContactScreen() {
 
   return (
     <ScreenContainer>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: 40 }]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={[styles.inner, { width: innerWidth, alignSelf: isTablet ? 'center' : undefined }]}>
 
-        {/* ── Back ── */}
-        <Pressable
-          onPress={() => router.back()}
-          style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.6 }]}
-        >
-          <IconSymbol name="chevron.left" size={16} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>Back</Text>
-        </Pressable>
+          {/* ── Back ── */}
+          <Pressable
+            onPress={() => router.back()}
+            style={({ pressed }) => [
+              styles.backBtn,
+              { paddingHorizontal: hPad, opacity: pressed ? 0.6 : 1 },
+            ]}
+          >
+            <IconSymbol name="chevron.left" size={fs(16)} color={colors.primary} />
+            <Text style={[styles.backText, { color: colors.primary, fontSize: fs(14) }]}>Back</Text>
+          </Pressable>
 
-        {/* ── Page heading ── */}
-        <View style={styles.pageHead}>
-          <Text style={[styles.pageTitle, { color: colors.foreground }]}>Contact</Text>
-          <Text style={[styles.pageSubtitle, { color: colors.muted }]}>
-            Get in touch — we're happy to help.
-          </Text>
-        </View>
-
-        <View style={[styles.divider, { backgroundColor: colors.border }]} />
-
-        {/* ── Contact actions ── */}
-        <View style={styles.section}>
-          <Text style={[styles.sectionLabel, { color: colors.muted }]}>GET IN TOUCH</Text>
-          <View style={[styles.listCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            {contactActions.map((action, idx) => (
-              <React.Fragment key={action.label}>
-                <Pressable
-                  onPress={action.onPress}
-                  style={({ pressed }) => [
-                    styles.contactRow,
-                    pressed && { backgroundColor: colors.surface2 },
-                  ]}
-                >
-                  <View style={[styles.contactIconWrap, { backgroundColor: colors.surface2 }]}>
-                    <IconSymbol name={action.icon} size={16} color={colors.primary} />
-                  </View>
-                  <View style={styles.contactContent}>
-                    <Text style={[styles.contactLabel, { color: colors.muted }]}>{action.label}</Text>
-                    <Text style={[styles.contactValue, { color: colors.foreground }]} numberOfLines={1}>
-                      {action.value}
-                    </Text>
-                  </View>
-                  <IconSymbol name="arrow.up.right" size={12} color={colors.muted} />
-                </Pressable>
-                {idx < contactActions.length - 1 && (
-                  <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
-                )}
-              </React.Fragment>
-            ))}
+          {/* ── Page heading ── */}
+          <View style={[styles.pageHead, { paddingHorizontal: hPad }]}>
+            <Text style={[styles.pageTitle, { color: colors.foreground, fontSize: fs(28) }]}>Contact</Text>
+            <Text style={[styles.pageSubtitle, { color: colors.muted, fontSize: fs(15), lineHeight: fs(22) }]}>
+              Get in touch — we're happy to help.
+            </Text>
           </View>
-        </View>
 
-        {/* ── Working hours ── */}
-        {contact.workingHours.length > 0 && (
-          <View style={styles.section}>
-            <Text style={[styles.sectionLabel, { color: colors.muted }]}>WORKING HOURS</Text>
+          <View style={[styles.divider, { backgroundColor: colors.border, marginHorizontal: hPad }]} />
+
+          {/* ── Contact actions ── */}
+          <View style={[styles.section, { paddingHorizontal: hPad }]}>
+            <Text style={[styles.sectionLabel, { color: colors.muted, fontSize: fs(11) }]}>GET IN TOUCH</Text>
             <View style={[styles.listCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              {contact.workingHours.map((wh, i) => (
-                <React.Fragment key={i}>
-                  <View style={styles.hoursRow}>
-                    <Text style={[styles.hoursDays, { color: colors.foreground }]}>{wh.days}</Text>
-                    <Text style={[styles.hoursTime, { color: colors.muted }]}>{wh.hours}</Text>
-                  </View>
-                  {i < contact.workingHours.length - 1 && (
+              {contactActions.map((action, idx) => (
+                <React.Fragment key={action.label}>
+                  <Pressable
+                    onPress={action.onPress}
+                    style={({ pressed }) => [
+                      styles.contactRow,
+                      pressed && { opacity: 0.7 },
+                    ]}
+                  >
+                    <View style={[styles.contactIconWrap, { backgroundColor: colors.primaryMuted }]}>
+                      <IconSymbol name={action.icon} size={fs(16)} color={colors.primary} />
+                    </View>
+                    <View style={styles.contactContent}>
+                      <Text style={[styles.contactLabel, { color: colors.muted, fontSize: fs(11) }]}>
+                        {action.label}
+                      </Text>
+                      <Text
+                        style={[styles.contactValue, { color: colors.foreground, fontSize: fs(15) }]}
+                        numberOfLines={2}
+                      >
+                        {action.value}
+                      </Text>
+                    </View>
+                    <IconSymbol name="arrow.up.right" size={fs(12)} color={colors.muted} />
+                  </Pressable>
+                  {idx < contactActions.length - 1 && (
                     <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
                   )}
                 </React.Fragment>
               ))}
             </View>
           </View>
-        )}
 
-        {/* ── Social links ── */}
-        {contact.socialLinks.length > 0 && (
-          <View style={styles.section}>
-            <Text style={[styles.sectionLabel, { color: colors.muted }]}>FOLLOW</Text>
-            <View style={styles.socialRow}>
-              {contact.socialLinks.map((link, i) => (
-                <Pressable
-                  key={i}
-                  onPress={() => Linking.openURL(link.url)}
-                  style={({ pressed }) => [
-                    styles.socialBtn,
-                    { backgroundColor: colors.surface, borderColor: colors.border },
-                    pressed && { backgroundColor: colors.surface2 },
-                  ]}
-                >
-                  <Text style={[styles.socialLabel, { color: colors.foreground }]}>
-                    {link.label ?? link.platform}
-                  </Text>
-                </Pressable>
-              ))}
+          {/* ── Working hours ── */}
+          {contact.workingHours.length > 0 && (
+            <View style={[styles.section, { paddingHorizontal: hPad }]}>
+              <Text style={[styles.sectionLabel, { color: colors.muted, fontSize: fs(11) }]}>WORKING HOURS</Text>
+              <View style={[styles.listCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+                {contact.workingHours.map((wh, i) => (
+                  <React.Fragment key={i}>
+                    <View style={styles.hoursRow}>
+                      <Text style={[styles.hoursDays, { color: colors.foreground, fontSize: fs(14) }]} numberOfLines={1}>
+                        {wh.days}
+                      </Text>
+                      <Text style={[styles.hoursTime, { color: colors.muted, fontSize: fs(14) }]} numberOfLines={1}>
+                        {wh.hours}
+                      </Text>
+                    </View>
+                    {i < contact.workingHours.length - 1 && (
+                      <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
+                    )}
+                  </React.Fragment>
+                ))}
+              </View>
             </View>
-          </View>
-        )}
+          )}
 
-        <View style={styles.bottomSpacer} />
+          {/* ── Social links ── */}
+          {contact.socialLinks.length > 0 && (
+            <View style={[styles.section, { paddingHorizontal: hPad }]}>
+              <Text style={[styles.sectionLabel, { color: colors.muted, fontSize: fs(11) }]}>FOLLOW</Text>
+              <View style={styles.socialRow}>
+                {contact.socialLinks.map((link, i) => (
+                  <Pressable
+                    key={i}
+                    onPress={() => Linking.openURL(link.url)}
+                    style={({ pressed }) => [
+                      styles.socialBtn,
+                      { backgroundColor: colors.surface, borderColor: colors.border },
+                      pressed && { opacity: 0.7 },
+                    ]}
+                  >
+                    <Text style={[styles.socialLabel, { color: colors.foreground, fontSize: fs(13) }]}>
+                      {link.label ?? link.platform}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+          )}
+
+        </View>
       </ScrollView>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
-  scroll: { paddingBottom: 32 },
-
+  scroll: {},
+  inner: {},
   backBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingHorizontal: 20, paddingTop: 16, paddingBottom: 8,
+    paddingTop: 16, paddingBottom: 8,
   },
-  backText: { fontSize: 14, fontWeight: '500' },
-
-  pageHead: { paddingHorizontal: 20, paddingBottom: 16, gap: 6 },
-  pageTitle: { fontSize: 28, fontWeight: '700', letterSpacing: -0.5 },
-  pageSubtitle: { fontSize: 15, lineHeight: 22 },
-
-  divider: { height: StyleSheet.hairlineWidth, marginHorizontal: 20, marginBottom: 24 },
-
-  section: { paddingHorizontal: 20, marginBottom: 24 },
-  sectionLabel: { fontSize: 11, fontWeight: '600', letterSpacing: 0.8, marginBottom: 12 },
-
-  listCard: { borderRadius: 10, borderWidth: 1, overflow: 'hidden' },
-
+  backText: { fontWeight: '500' },
+  pageHead: { paddingBottom: 16, gap: 6 },
+  pageTitle: { fontWeight: '700', letterSpacing: -0.5 },
+  pageSubtitle: {},
+  divider: { height: StyleSheet.hairlineWidth, marginBottom: 24 },
+  section: { marginBottom: 24 },
+  sectionLabel: { fontWeight: '600', letterSpacing: 0.8, marginBottom: 12 },
+  listCard: { borderRadius: 10, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   contactRow: {
     flexDirection: 'row', alignItems: 'center',
     paddingHorizontal: 14, paddingVertical: 13, gap: 12,
   },
-  contactIconWrap: { width: 32, height: 32, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
-  contactContent: { flex: 1, gap: 1 },
-  contactLabel: { fontSize: 11, fontWeight: '500', letterSpacing: 0.3 },
-  contactValue: { fontSize: 15, fontWeight: '400' },
-  rowDivider: { height: StyleSheet.hairlineWidth, marginLeft: 58 },
-
+  contactIconWrap: { width: 34, height: 34, borderRadius: 8, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  contactContent: { flex: 1, minWidth: 0, gap: 1 },
+  contactLabel: { fontWeight: '500', letterSpacing: 0.3 },
+  contactValue: { fontWeight: '400' },
+  rowDivider: { height: StyleSheet.hairlineWidth, marginLeft: 60 },
   hoursRow: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-    paddingHorizontal: 14, paddingVertical: 13,
+    paddingHorizontal: 14, paddingVertical: 13, gap: 8,
   },
-  hoursDays: { fontSize: 14, fontWeight: '500' },
-  hoursTime: { fontSize: 14 },
-
+  hoursDays: { fontWeight: '500', flex: 1, minWidth: 0 },
+  hoursTime: { flexShrink: 0 },
   socialRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  socialBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 7, borderWidth: 1 },
-  socialLabel: { fontSize: 13, fontWeight: '500' },
-
-  bottomSpacer: { height: 16 },
+  socialBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 7, borderWidth: StyleSheet.hairlineWidth },
+  socialLabel: { fontWeight: '500' },
 });

@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useResponsive } from '@/hooks/use-responsive';
 import { View, Text, Pressable, FlatList, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ScreenContainer } from '@/components/screen-container';
@@ -34,6 +35,8 @@ export default function MyAppointmentsScreen() {
   const { user } = useAuthStore();
   const { slots, getBookingsForUser } = useAppDataStore();
   const [activeTab, setActiveTab] = useState<Tab>('upcoming');
+  const { hPad, fs, isTablet, contentWidth, width } = useResponsive();
+  const innerWidth = isTablet ? Math.min(contentWidth, width) : width;
 
   const userBookings = user ? getBookingsForUser(user.id) : [];
   const today = dayjs().format('YYYY-MM-DD');
@@ -71,25 +74,26 @@ export default function MyAppointmentsScreen() {
 
   return (
     <ScreenContainer>
+      <View style={{ width: innerWidth, alignSelf: isTablet ? 'center' : undefined, flex: 1 }}>
       {/* ── Header ── */}
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingHorizontal: hPad }]}>
         <Pressable
           onPress={() => router.back()}
           style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.6 }]}
         >
-          <IconSymbol name="chevron.left" size={16} color={colors.primary} />
-          <Text style={[styles.backText, { color: colors.primary }]}>Back</Text>
+          <IconSymbol name="chevron.left" size={fs(16)} color={colors.primary} />
+          <Text style={[styles.backText, { color: colors.primary, fontSize: fs(14) }]}>Back</Text>
         </Pressable>
       </View>
 
-      <View style={styles.pageHead}>
-        <Text style={[styles.pageTitle, { color: colors.foreground }]}>My Appointments</Text>
+      <View style={[styles.pageHead, { paddingHorizontal: hPad }]}>
+        <Text style={[styles.pageTitle, { color: colors.foreground, fontSize: fs(28) }]}>My Mulaqat</Text>
       </View>
 
-      <View style={[styles.divider, { backgroundColor: colors.border }]} />
+      <View style={[styles.divider, { backgroundColor: colors.border, marginHorizontal: hPad }]} />
 
       {/* ── Tab bar — Notion-style underline tabs ── */}
-      <View style={[styles.tabBar, { borderBottomColor: colors.border }]}>
+      <View style={[styles.tabBar, { borderBottomColor: colors.border, paddingHorizontal: hPad }]}>
         {TABS.map(tab => {
           const isActive = activeTab === tab.key;
           const count = tabCounts[tab.key];
@@ -103,7 +107,7 @@ export default function MyAppointmentsScreen() {
                 pressed && { opacity: 0.7 },
               ]}
             >
-              <Text style={[styles.tabLabel, { color: isActive ? colors.foreground : colors.muted }]}>
+              <Text style={[styles.tabLabel, { color: isActive ? colors.foreground : colors.muted, fontSize: fs(13) }]}>
                 {tab.label}
               </Text>
               {count > 0 && (
@@ -122,7 +126,7 @@ export default function MyAppointmentsScreen() {
       </View>
 
       {filteredBookings.length === 0 ? (
-        <View style={styles.emptyWrap}>
+        <View style={[styles.emptyWrap, { paddingHorizontal: hPad }]}>
           <EmptyState
             icon="calendar.badge.clock"
             title={EMPTY_MESSAGES[activeTab].title}
@@ -135,7 +139,7 @@ export default function MyAppointmentsScreen() {
         <FlatList
           data={filteredBookings}
           keyExtractor={item => item.id}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, { paddingHorizontal: hPad, paddingBottom: 40 }]}
           showsVerticalScrollIndicator={false}
           renderItem={({ item }) => {
             const slot = slots.find(s => s.id === item.slotId);
@@ -149,27 +153,27 @@ export default function MyAppointmentsScreen() {
           }}
         />
       )}
+      </View>
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
   header: {
-    paddingHorizontal: 20, paddingTop: 16, paddingBottom: 4,
+    paddingTop: 16, paddingBottom: 4,
   },
   backBtn: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  backText: { fontSize: 14, fontWeight: '500' },
+  backText: { fontWeight: '500' },
 
-  pageHead: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 12 },
-  pageTitle: { fontSize: 28, fontWeight: '700', letterSpacing: -0.5 },
+  pageHead: { paddingTop: 8, paddingBottom: 12 },
+  pageTitle: { fontWeight: '700', letterSpacing: -0.5 },
 
-  divider: { height: StyleSheet.hairlineWidth, marginHorizontal: 20, marginBottom: 0 },
+  divider: { height: StyleSheet.hairlineWidth, marginBottom: 0 },
 
   // Tab bar — Notion-style
   tabBar: {
     flexDirection: 'row',
     borderBottomWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 20,
   },
   tab: {
     flexDirection: 'row', alignItems: 'center', gap: 5,
@@ -177,7 +181,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 2, borderBottomColor: 'transparent',
   },
   tabActive: {},
-  tabLabel: { fontSize: 13, fontWeight: '600' },
+  tabLabel: { fontWeight: '600' },
   tabBadge: {
     minWidth: 18, height: 18, borderRadius: 9,
     alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4,
