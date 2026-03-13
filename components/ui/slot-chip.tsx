@@ -30,11 +30,11 @@ export function SlotChip({ startTime, endTime, selected, onPress, disabled }: Sl
       accessibilityRole="button"
       accessibilityLabel={`${startTime} to ${endTime}`}
     >
-      <Text style={[styles.time, { color: selected ? '#FFFFFF' : colors.foreground, fontSize: fs(14) }]}>
+      <Text style={[styles.time, { color: selected ? colors.onPrimary : colors.foreground, fontSize: fs(14) }]}>
         {startTime}
       </Text>
-      <Text style={[styles.sep, { color: selected ? 'rgba(255,255,255,0.6)' : colors.muted, fontSize: fs(14) }]}>–</Text>
-      <Text style={[styles.time, { color: selected ? 'rgba(255,255,255,0.85)' : colors.muted, fontSize: fs(14) }]}>
+      <Text style={[styles.sep, { color: selected ? colors.onPrimary : colors.muted, fontSize: fs(14), opacity: selected ? 0.7 : 1 }]}>–</Text>
+      <Text style={[styles.time, { color: selected ? colors.onPrimary : colors.muted, fontSize: fs(14), opacity: selected ? 0.85 : 1 }]}>
         {endTime}
       </Text>
     </Pressable>

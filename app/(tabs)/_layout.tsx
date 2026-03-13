@@ -22,7 +22,7 @@ function AccountIcon({ color }: { color: string }) {
       <IconSymbol name="person.fill" size={24} color={color} />
       {unread > 0 && (
         <View style={[styles.badge, { backgroundColor: colors.error }]}>
-          <Text style={styles.badgeText}>{unread > 9 ? '9+' : unread}</Text>
+          <Text style={[styles.badgeText, { color: colors.onPrimary }]}>{unread > 9 ? '9+' : unread}</Text>
         </View>
       )}
     </View>
@@ -44,7 +44,7 @@ function MiddleTabIcon({ color, size }: { color: string; size: number }) {
         <IconSymbol name="briefcase.fill" size={size} color={color} />
         {pending > 0 && (
           <View style={[styles.badge, { backgroundColor: colors.warning }]}>
-            <Text style={styles.badgeText}>{pending > 9 ? '9+' : pending}</Text>
+            <Text style={[styles.badgeText, { color: colors.onPrimary }]}>{pending > 9 ? '9+' : pending}</Text>
           </View>
         )}
       </View>

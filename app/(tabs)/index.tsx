@@ -44,13 +44,13 @@ function QuickAction({
     >
       <Text style={[styles.quickActionIcon, { fontSize: fs(22) }]}>{icon}</Text>
       <Text
-        style={[styles.quickActionLabel, { color: accent ? '#FFFFFF' : colors.foreground, fontSize: fs(14) }]}
+        style={[styles.quickActionLabel, { color: accent ? colors.onPrimary : colors.foreground, fontSize: fs(14) }]}
         numberOfLines={1}
       >
         {label}
       </Text>
       <Text
-        style={[styles.quickActionSub, { color: accent ? 'rgba(255,255,255,0.75)' : colors.muted, fontSize: fs(11) }]}
+        style={[styles.quickActionSub, { color: accent ? colors.onPrimary : colors.muted, fontSize: fs(11), opacity: accent ? 0.75 : 1 }]}
         numberOfLines={2}
       >
         {sublabel}
@@ -125,11 +125,11 @@ function AdminStatCard({
         },
       ]}
     >
-      <IconSymbol name={icon} size={fs(22)} color={accent ? '#FFFFFF' : colors.primary} />
-      <Text style={[styles.adminCardCount, { color: accent ? '#FFFFFF' : colors.foreground, fontSize: fs(28) }]}>
+      <IconSymbol name={icon} size={fs(22)} color={accent ? colors.onPrimary : colors.primary} />
+      <Text style={[styles.adminCardCount, { color: accent ? colors.onPrimary : colors.foreground, fontSize: fs(28) }]}>
         {count}
       </Text>
-      <Text style={[styles.adminCardLabel, { color: accent ? 'rgba(255,255,255,0.8)' : colors.muted, fontSize: fs(12) }]}>
+      <Text style={[styles.adminCardLabel, { color: accent ? colors.onPrimary : colors.muted, fontSize: fs(12), opacity: accent ? 0.8 : 1 }]}>
         {label}
       </Text>
     </Pressable>
@@ -234,7 +234,7 @@ export default function HomeScreen() {
             <Text style={[styles.notifIcon, { fontSize: fs(22) }]}>🔔</Text>
             {unreadCount > 0 && (
               <View style={[styles.notifBadge, { backgroundColor: colors.error }]}>
-                <Text style={[styles.notifBadgeText, { fontSize: fs(9) }]}>
+                <Text style={[styles.notifBadgeText, { fontSize: fs(9), color: colors.onPrimary }]}>
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </Text>
               </View>

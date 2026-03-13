@@ -16,6 +16,7 @@ import { useToast } from '@/components/ui/toast';
 import { BOOKING_CONFIG } from '@/constants/config';
 import type { AppointmentSlot } from '@/types';
 import dayjs from 'dayjs';
+import AdminScreen from '@/app/admin';
 
 const DAY_ABBR = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
 
@@ -172,25 +173,9 @@ export default function BookScreen() {
     );
   }
 
-  // ── Admin gate — admins manage bookings, they don't book themselves ─────────
+  // ── Admin gate — render the full Admin Dashboard inline ────────────────────
   if (isAdmin) {
-    return (
-      <ScreenContainer>
-        <View style={[styles.pageHead, { paddingHorizontal: hPad }]}>
-          <Text style={[styles.pageTitle, { color: colors.foreground, fontSize: fs(28) }]}>Admin Dashboard</Text>
-        </View>
-        <View style={[styles.divider, { backgroundColor: colors.border, marginHorizontal: hPad }]} />
-        <View style={styles.authGate}>
-          <EmptyState
-            icon="briefcase.fill"
-            title="You are the Sheikh"
-            description="As the admin, you manage Mulaqat requests from mureedeen. Use the Admin Dashboard to review, approve, and manage all bookings."
-            actionLabel="Open Admin Dashboard"
-            onAction={() => router.push('/admin' as any)}
-          />
-        </View>
-      </ScreenContainer>
-    );
+    return <AdminScreen />;
   }
 
   // ── Success ────────────────────────────────────────────────────────────────

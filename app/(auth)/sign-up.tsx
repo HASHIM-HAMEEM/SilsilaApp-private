@@ -292,7 +292,7 @@ export default function SignUpScreen() {
                 { backgroundColor: colors.primary, opacity: loading ? 0.7 : pressed ? 0.88 : 1 },
               ]}
             >
-              <Text style={[styles.createBtnText, { fontSize: fs(16) }]}>
+              <Text style={[styles.createBtnText, { fontSize: fs(16), color: colors.onPrimary }]}>
                 {loading ? 'Creating account…' : 'Create Account'}
               </Text>
             </Pressable>

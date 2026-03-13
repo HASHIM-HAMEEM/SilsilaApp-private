@@ -13,6 +13,8 @@ export const themeColors: {
   error:        { light: string; dark: string; desert: string; midnight: string };
   info:         { light: string; dark: string; desert: string; midnight: string };
   tint:         { light: string; dark: string; desert: string; midnight: string };
+  onPrimary:    { light: string; dark: string; desert: string; midnight: string };
+  onAccent:     { light: string; dark: string; desert: string; midnight: string };
 };
 
 declare const themeConfig: {

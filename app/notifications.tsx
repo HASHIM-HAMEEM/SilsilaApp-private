@@ -109,7 +109,7 @@ export default function NotificationsScreen() {
         <Text style={[styles.pageTitle, { color: colors.foreground, fontSize: fs(28) }]}>Notifications</Text>
         {unread > 0 && (
           <View style={[styles.unreadBadge, { backgroundColor: colors.primary }]}>
-            <Text style={styles.unreadBadgeText}>{unread}</Text>
+            <Text style={[styles.unreadBadgeText, { color: colors.onPrimary }]}>{unread}</Text>
           </View>
         )}
       </View>

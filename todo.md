@@ -267,3 +267,12 @@
 - [x] Update Settings screen with a 2x2 visual theme picker grid with color swatches and active tick
 - [x] Fix app/dev/theme-lab.tsx to support all 4 themes
 - [x] Verify all screens render correctly with new themes (TypeScript: 0 errors, Tests: 22/22)
+
+## Theme Integration & Dashboard Tab Fixes
+
+- [x] Audit all screens for hardcoded colors that break Desert Gold / Midnight Ink themes
+- [x] Add onPrimary token to all 4 themes in theme.config.js for text-on-primary readability
+- [x] Fix all badge/button text colors to use colors.onPrimary (tab layout, home, admin, notifications, auth screens)
+- [x] Fix duas.tsx and shajra.tsx step numbers and tab labels to use colors.onPrimary
+- [x] Fix admin Dashboard tab: show actual Admin Dashboard content inline, not a redirect message
+- [x] Verify all 4 themes render correctly with no hidden text (TypeScript: 0 errors, Tests: 22/22)

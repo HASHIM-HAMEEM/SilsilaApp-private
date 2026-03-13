@@ -105,7 +105,7 @@ function ChainLink({
             justifyContent: 'center',
           }}
         >
-          <Text style={{ fontSize: fs(10), color: '#FFFFFF', fontWeight: '700' }}>{/* White on colored circle - correct */}
+          <Text style={{ fontSize: fs(10), color: colors.onPrimary, fontWeight: '700' }}>
             {link.id}
           </Text>
         </View>
@@ -207,7 +207,7 @@ export default function ShajraScreen() {
     },
     tabActive: { backgroundColor: colors.primary, borderColor: colors.primary },
     tabLabel: { fontSize: fs(12), color: colors.muted, fontWeight: '500' },
-    tabLabelActive: { color: '#FFFFFF' }, // White on primary bg - correct
+    tabLabelActive: { color: colors.onPrimary },
     inner: {
       paddingHorizontal: hPad,
       paddingTop: 20,
@@ -324,7 +324,7 @@ export default function ShajraScreen() {
       justifyContent: 'center',
       flexShrink: 0,
     },
-    stepNumText: { fontSize: fs(12), color: '#FFFFFF', fontWeight: '700' }, // White on primary bg - correct
+    stepNumText: { fontSize: fs(12), color: colors.onPrimary, fontWeight: '700' },
     stepContent: { flex: 1 },
     stepUrdu: {
       fontSize: fs(14),

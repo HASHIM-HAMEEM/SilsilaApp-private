@@ -45,8 +45,8 @@ export function Button({
   ];
 
   const textColor =
-    variant === 'primary' ? '#FFFFFF'
-    : variant === 'destructive' ? '#FFFFFF'
+    variant === 'primary' ? colors.onPrimary
+    : variant === 'destructive' ? colors.onPrimary
     : colors.foreground;
 
   const baseFontSize = size === 'sm' ? 13 : size === 'lg' ? 17 : 15;

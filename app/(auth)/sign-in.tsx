@@ -302,7 +302,7 @@ export default function SignInScreen() {
                 { backgroundColor: colors.primary, opacity: loading ? 0.7 : pressed ? 0.88 : 1 },
               ]}
             >
-              <Text style={[styles.signInBtnText, { fontSize: fs(16) }]}>
+              <Text style={[styles.signInBtnText, { fontSize: fs(16), color: colors.onPrimary }]}>
                 {loading ? 'Signing in…' : 'Sign In'}
               </Text>
             </Pressable>

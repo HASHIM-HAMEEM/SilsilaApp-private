@@ -116,7 +116,7 @@ export default function ForgotPasswordScreen() {
                   { backgroundColor: colors.primary, opacity: pressed ? 0.88 : 1 },
                 ]}
               >
-                <Text style={[styles.backToSignInText, { fontSize: fs(16) }]}>
+                <Text style={[styles.backToSignInText, { fontSize: fs(16), color: colors.onPrimary }]}>
                   Back to Sign In
                 </Text>
               </Pressable>
@@ -182,7 +182,7 @@ export default function ForgotPasswordScreen() {
                     { backgroundColor: colors.primary, opacity: pressed ? 0.88 : 1 },
                   ]}
                 >
-                  <Text style={[styles.sendBtnText, { fontSize: fs(16) }]}>
+                  <Text style={[styles.sendBtnText, { fontSize: fs(16), color: colors.onPrimary }]}>
                     Send Reset Link
                   </Text>
                 </Pressable>

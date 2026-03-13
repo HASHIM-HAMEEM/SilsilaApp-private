@@ -25,6 +25,10 @@ const themeColors = {
   info:         { light: '#1B6B3A', dark: '#2E9E5B', desert: '#B5651D', midnight: '#2DD4BF' },
   // Tint for tab bar active state
   tint:         { light: '#1B6B3A', dark: '#2E9E5B', desert: '#B5651D', midnight: '#2DD4BF' },
+  // Text color on top of primary background (always legible on primary)
+  onPrimary:    { light: '#FFFFFF', dark: '#FFFFFF', desert: '#FFFFFF', midnight: '#0D0D0F' },
+  // Text color on top of accent/gold background
+  onAccent:     { light: '#FFFFFF', dark: '#0D0D0F', desert: '#FFFFFF', midnight: '#0D0D0F' },
 };
 
 module.exports = { themeColors };

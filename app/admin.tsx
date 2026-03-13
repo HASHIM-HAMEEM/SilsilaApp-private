@@ -311,7 +311,7 @@ export default function AdminScreen() {
               <View style={styles.tabInner}>
                 <IconSymbol name={tab.icon} size={fs(15)} color={isActive ? colors.primary : colors.muted} />
                 <Text style={[styles.tabLabel, { color: isActive ? colors.primary : colors.muted, fontSize: fs(12) }]}>{tab.label}</Text>
-                {hasBadge && <View style={[styles.tabBadge, { backgroundColor: colors.warning }]}><Text style={styles.tabBadgeText}>{pendingBookings.length}</Text></View>}
+                {hasBadge && <View style={[styles.tabBadge, { backgroundColor: colors.warning }]}><Text style={[styles.tabBadgeText, { color: colors.onPrimary }]}>{pendingBookings.length}</Text></View>}
               </View>
             </Pressable>
           );

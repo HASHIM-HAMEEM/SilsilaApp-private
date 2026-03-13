@@ -8,6 +8,8 @@ const tailwindColors = Object.fromEntries(
       DEFAULT: `var(--color-${name})`,
       light: swatch.light,
       dark: swatch.dark,
+      desert: swatch.desert,
+      midnight: swatch.midnight,
     },
   ]),
 );
@@ -26,8 +28,10 @@ module.exports = {
   },
   plugins: [
     plugin(({ addVariant }) => {
-      addVariant("light", ':root:not([data-theme="dark"]) &');
-      addVariant("dark", ':root[data-theme="dark"] &');
+      addVariant("light",    ':root[data-theme="light"] &');
+      addVariant("dark",     ':root[data-theme="dark"] &');
+      addVariant("desert",   ':root[data-theme="desert"] &');
+      addVariant("midnight", ':root[data-theme="midnight"] &');
     }),
   ],
 };
