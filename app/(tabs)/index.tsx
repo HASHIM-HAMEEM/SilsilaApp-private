@@ -15,7 +15,7 @@ import { useColors } from '@/hooks/use-colors';
 import { useAuthStore, useAppDataStore } from '@/lib/store';
 import { useResponsive } from '@/hooks/use-responsive';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { SEED_PROFILE, SEED_EVENTS } from '@/lib/seed-data';
+
 
 // ─── Quick Action Item ────────────────────────────────────────────────────────
 function QuickAction({
@@ -172,15 +172,12 @@ export default function HomeScreen() {
   const router = useRouter();
   const colors = useColors();
   const { user } = useAuthStore();
-  const { notifications, bookings } = useAppDataStore();
+  const { notifications, bookings, profile, events } = useAppDataStore();
   const { hPad, fs, isTablet, contentWidth, width } = useResponsive();
-
   const isAdmin = user?.role === 'admin';
-  const profile = SEED_PROFILE;
-
   const upcomingEvents = useMemo(
-    () => SEED_EVENTS.filter((e) => e.status === 'upcoming').slice(0, 3),
-    [],
+    () => events.filter((e) => e.status === 'upcoming').slice(0, 3),
+    [events],
   );
 
   const unreadCount = notifications.filter(

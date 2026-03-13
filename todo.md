@@ -217,3 +217,17 @@
 - [x] Block admin from submitting a booking on the Mulaqat/Book screen (show redirect to Admin Dashboard instead)
 - [x] My Mulaqat screen: admin sees ALL bookings (not just their own), with user name shown on each card
 - [x] Fix sign-in demo hint to show correct emails: admin@silsila.app and abdullah@example.com
+
+## End-to-End Admin Operations Verification
+
+- [x] Booking detail screen: add Approve/Reject/Cancel buttons for admin (currently only Cancel shown)
+- [x] Booking approval: user notification auto-created when admin approves/rejects
+- [x] Slot management: slots created by admin appear in user booking calendar
+- [x] Slot deletion: deleted slots no longer appear in user booking flow
+- [x] Event management: events created/edited by admin appear on user Program calendar and Home screen
+- [x] Event deletion: deleted events no longer appear on user calendar
+- [x] Profile update: admin edits to Sheikh profile appear on user About screen
+- [x] Contact update: admin edits to contact info appear on user Contact screen
+- [x] PDF management: admin-added/edited PDFs appear in user Documents screen
+- [x] Notifications: admin-sent notifications appear in user Notifications tab with correct content
+- [x] Admin All Mulaqat: verify admin sees all users' bookings with correct status filtering

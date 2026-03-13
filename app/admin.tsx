@@ -42,6 +42,7 @@ export default function AdminScreen() {
     createEvent, updateEvent, deleteEvent,
     updateProfile, updateContact, updatePdf,
     sendNotification,
+    sendNotificationToUser,
   } = useAppDataStore();
   const { showToast } = useToast();
   const { hPad, fs, isTablet, contentWidth, width } = useResponsive();
@@ -118,22 +119,46 @@ export default function AdminScreen() {
 
   // ── Booking actions ──
   const handleApprove = (bookingId: string) => {
+    const booking = bookings.find(b => b.id === bookingId);
+    if (!booking) return;
+    const slot = slots.find(s => s.id === booking.slotId);
+    const slotDateStr = slot ? dayjs(slot.date).format('dddd, MMMM D, YYYY') : '';
+    const slotTimeStr = slot ? `${slot.startTime} – ${slot.endTime}` : '';
     approveBooking(bookingId);
-    showToast('Booking approved.', 'success');
+    sendNotificationToUser(booking.userId, {
+      title: 'Mulaqat Approved',
+      body: `Your Mulaqat on ${slotDateStr} at ${slotTimeStr} has been approved. Jazakallah Khair.`,
+      type: 'booking_approved',
+    });
+    showToast('Booking approved and user notified.', 'success');
   };
-
   const handleReject = (bookingId: string) => {
     if (!rejectNote.trim()) { showToast('Please provide a rejection reason.', 'error'); return; }
+    const booking = bookings.find(b => b.id === bookingId);
+    if (!booking) return;
     rejectBooking(bookingId, rejectNote.trim());
+    sendNotificationToUser(booking.userId, {
+      title: 'Mulaqat Request Declined',
+      body: `Your Mulaqat request has been declined. Reason: ${rejectNote.trim()}`,
+      type: 'booking_rejected',
+    });
     setRejectingId(null); setRejectNote('');
-    showToast('Booking rejected.', 'info');
+    showToast('Booking rejected and user notified.', 'info');
   };
-
   const handleAdminCancel = (bookingId: string) => {
     if (!cancelNote.trim()) { showToast('Please provide a cancellation note.', 'error'); return; }
+    const booking = bookings.find(b => b.id === bookingId);
+    if (!booking) return;
+    const slot = slots.find(s => s.id === booking.slotId);
+    const slotDateStr = slot ? dayjs(slot.date).format('MMM D, YYYY') : '';
     cancelBooking(bookingId, 'admin', cancelNote.trim());
+    sendNotificationToUser(booking.userId, {
+      title: 'Mulaqat Cancelled',
+      body: `Your Mulaqat${slotDateStr ? ` on ${slotDateStr}` : ''} has been cancelled. Note: ${cancelNote.trim()}`,
+      type: 'booking_cancelled',
+    });
     setCancelingId(null); setCancelNote('');
-    showToast('Booking cancelled.', 'info');
+    showToast('Booking cancelled and user notified.', 'info');
   };
 
   // ── Slot actions ──

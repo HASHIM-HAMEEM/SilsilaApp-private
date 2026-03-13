@@ -121,6 +121,8 @@ interface AppDataState {
   updateContact: (data: Partial<ContactDetails>) => void;
   updatePdf: (pdfId: string, data: Partial<PDFDocument>) => void;
   sendNotification: (data: { title: string; body: string; type: AppNotification['type'] }) => void;
+  /** Send a notification to a specific user (used for booking status changes) */
+  sendNotificationToUser: (userId: string, data: { title: string; body: string; type: AppNotification['type'] }) => void;
   createSlot: (data: Omit<AppointmentSlot, 'id' | 'createdAt' | 'updatedAt'>) => void;
   deleteSlot: (slotId: string) => void;
   createEvent: (data: Omit<ProgramEvent, 'id' | 'createdAt' | 'updatedAt'>) => void;
@@ -271,7 +273,7 @@ export const useAppDataStore = create<AppDataState>((set, get) => ({
     }));
   },
 
-  sendNotification: ({ title, body, type }) => {
+   sendNotification: ({ title, body, type }) => {
     // Get all non-admin users from current bookings (proxy for registered users)
     const { bookings } = get();
     const userIds = [...new Set(bookings.map(b => b.userId))];
@@ -286,5 +288,18 @@ export const useAppDataStore = create<AppDataState>((set, get) => ({
       createdAt: now,
     }));
     set(state => ({ notifications: [...state.notifications, ...newNotifs] }));
+  },
+
+  sendNotificationToUser: (userId, { title, body, type }) => {
+    const notif: AppNotification = {
+      id: `notif-${Date.now()}-${userId}`,
+      userId,
+      title,
+      body,
+      type,
+      isRead: false,
+      createdAt: new Date().toISOString(),
+    };
+    set(state => ({ notifications: [...state.notifications, notif] }));
   },
 }));
