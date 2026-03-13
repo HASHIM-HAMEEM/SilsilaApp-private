@@ -1,468 +1,522 @@
 import React, { useState } from 'react';
-import { useResponsive } from '@/hooks/use-responsive';
 import {
-  ScrollView,
-  Text,
   View,
-  Pressable,
+  Text,
+  ScrollView,
+  TouchableOpacity,
   StyleSheet,
-  FlatList,
-  Platform,
 } from 'react-native';
-import { useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
-
 import { ScreenContainer } from '@/components/screen-container';
 import { useColors } from '@/hooks/use-colors';
+import { useResponsive } from '@/hooks/use-responsive';
+import {
+  DAROOD_GHAWTHIYYA,
+  PANCH_GANJ,
+  ZIKR_NAFIYYA_ITHBAT,
+  TARKIB_ZIKR_JAHAR,
+  WAZIFA_HAJAT,
+  WAZIFA_HISAAR,
+  SHAB_WAZIFA,
+  SURAH_SCHEDULE,
+  TASAWWUR_SHEIKH,
+  MUNAJAT,
+  YAAD_DAHANI,
+  FAZILAT_DAROOD,
+  ZARURI_HIDAYAT,
+} from '@/lib/shajra-content';
 
-// ─── Dua Data ─────────────────────────────────────────────────────────────────
-interface Dua {
-  id: string;
-  category: string;
-  title: string;
-  arabic: string;
-  transliteration: string;
-  urdu: string;
-  english: string;
-  source: string;
-}
+type TabKey =
+  | 'darood'
+  | 'panch_ganj'
+  | 'zikr'
+  | 'wazaif'
+  | 'hisaar'
+  | 'shab'
+  | 'surahs'
+  | 'tasawwur'
+  | 'munajat'
+  | 'hidayat';
 
-const DUAS: Dua[] = [
-  // Morning Adhkar
-  {
-    id: 'morning-01',
-    category: 'morning',
-    title: 'Waking Up',
-    arabic: 'الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ',
-    transliteration: 'Alḥamdu lillāhil-ladhī aḥyānā ba\'da mā amātanā wa-ilayhin-nushūr',
-    urdu: 'تمام تعریفیں اللہ کے لیے ہیں جس نے ہمیں موت کے بعد زندہ کیا اور اسی کی طرف اٹھنا ہے',
-    english: 'All praise is for Allah who gave us life after having taken it from us and unto Him is the resurrection.',
-    source: 'Bukhari',
-  },
-  {
-    id: 'morning-02',
-    category: 'morning',
-    title: 'Morning Remembrance',
-    arabic: 'أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ',
-    transliteration: 'Aṣbaḥnā wa-aṣbaḥal-mulku lillāh, walḥamdu lillāh, lā ilāha illallāhu waḥdahu lā sharīka lah',
-    urdu: 'ہم نے صبح کی اور ساری بادشاہی اللہ کی ہے، تمام تعریفیں اللہ کے لیے ہیں، اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے اس کا کوئی شریک نہیں',
-    english: 'We have reached the morning and at this very time all sovereignty belongs to Allah. All praise is for Allah. None has the right to be worshipped except Allah, alone, without partner.',
-    source: 'Muslim',
-  },
-  {
-    id: 'morning-03',
-    category: 'morning',
-    title: 'Sayyid al-Istighfar',
-    arabic: 'اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ',
-    transliteration: 'Allāhumma anta rabbī lā ilāha illā anta, khalaqtanī wa-anā \'abduk, wa-anā \'alā \'ahdika wa-wa\'dika mastaṭa\'t, a\'ūdhu bika min sharri mā ṣana\'t, abū\'u laka bini\'matika \'alayya, wa-abū\'u bidhanbī faghfir lī fa-innahū lā yaghfirudh-dhunūba illā ant',
-    urdu: 'اے اللہ تو میرا رب ہے، تیرے سوا کوئی معبود نہیں، تو نے مجھے پیدا کیا اور میں تیرا بندہ ہوں، میں اپنی طاقت کے مطابق تیرے عہد و وعدہ پر قائم ہوں، میں تیری پناہ مانگتا ہوں اپنے کیے کی برائی سے، میں تیری نعمتوں کا اقرار کرتا ہوں اور اپنے گناہوں کا بھی، پس مجھے بخش دے کیونکہ گناہ تیرے سوا کوئی نہیں بخش سکتا',
-    english: 'O Allah, You are my Lord. None has the right to be worshipped except You. You created me and I am Your servant, and I abide by Your covenant and promise as best I can. I seek refuge in You from the evil of what I have done. I acknowledge Your favour upon me and I acknowledge my sin, so forgive me, for none forgives sins except You.',
-    source: 'Bukhari',
-  },
-  // Evening Adhkar
-  {
-    id: 'evening-01',
-    category: 'evening',
-    title: 'Evening Remembrance',
-    arabic: 'أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ',
-    transliteration: 'Amsaynā wa-amsal-mulku lillāh, walḥamdu lillāh, lā ilāha illallāhu waḥdahu lā sharīka lah',
-    urdu: 'ہم نے شام کی اور ساری بادشاہی اللہ کی ہے، تمام تعریفیں اللہ کے لیے ہیں، اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے اس کا کوئی شریک نہیں',
-    english: 'We have reached the evening and at this very time all sovereignty belongs to Allah. All praise is for Allah. None has the right to be worshipped except Allah, alone, without partner.',
-    source: 'Muslim',
-  },
-  {
-    id: 'evening-02',
-    category: 'evening',
-    title: 'Protection at Night',
-    arabic: 'بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ',
-    transliteration: 'Bismillāhil-ladhī lā yaḍurru ma\'a ismihi shay\'un fil-arḍi wa-lā fis-samā\'i wa-huwa as-samī\'ul-\'alīm',
-    urdu: 'اللہ کے نام سے جس کے نام کے ساتھ زمین و آسمان میں کوئی چیز نقصان نہیں پہنچا سکتی اور وہ سننے والا جاننے والا ہے',
-    english: 'In the Name of Allah with Whose Name nothing can cause harm on earth or in the heavens, and He is the All-Hearing, All-Knowing.',
-    source: 'Abu Dawud, Tirmidhi',
-  },
-  // After Salah
-  {
-    id: 'salah-01',
-    category: 'after_salah',
-    title: 'After Every Salah',
-    arabic: 'سُبْحَانَ اللَّهِ — ٣٣ مرتبہ\nالْحَمْدُ لِلَّهِ — ٣٣ مرتبہ\nاللَّهُ أَكْبَرُ — ٣٣ مرتبہ\nلَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ',
-    transliteration: 'Subḥānallāh (33×) · Alḥamdulillāh (33×) · Allāhu Akbar (33×) · Lā ilāha illallāhu waḥdahu lā sharīka lah, lahul-mulku wa-lahul-ḥamdu wa-huwa \'alā kulli shay\'in qadīr',
-    urdu: 'اللہ پاک ہے (33 بار) · تمام تعریفیں اللہ کے لیے ہیں (33 بار) · اللہ سب سے بڑا ہے (33 بار) · اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے اس کا کوئی شریک نہیں، اسی کی بادشاہی ہے اور اسی کے لیے تعریف ہے اور وہ ہر چیز پر قادر ہے',
-    english: 'Glory be to Allah (33×) · All praise is for Allah (33×) · Allah is the Greatest (33×) · None has the right to be worshipped except Allah, alone, without partner. To Him belongs all sovereignty and praise and He is over all things omnipotent.',
-    source: 'Muslim',
-  },
-  {
-    id: 'salah-02',
-    category: 'after_salah',
-    title: 'Ayat al-Kursi',
-    arabic: 'اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَّهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ',
-    transliteration: 'Allāhu lā ilāha illā huwal-ḥayyul-qayyūm, lā ta\'khudhuhu sinatun wa-lā nawm, lahū mā fis-samāwāti wa-mā fil-arḍ...',
-    urdu: 'اللہ، اس کے سوا کوئی معبود نہیں، وہ ہمیشہ زندہ ہے، سب کو تھامے رکھنے والا ہے، اسے نہ اونگھ آتی ہے نہ نیند، آسمانوں اور زمین میں جو کچھ ہے سب اسی کا ہے',
-    english: 'Allah — there is no deity except Him, the Ever-Living, the Sustainer of existence. Neither drowsiness overtakes Him nor sleep. To Him belongs whatever is in the heavens and whatever is on the earth...',
-    source: 'Quran 2:255',
-  },
-  // Before Sleep
-  {
-    id: 'sleep-01',
-    category: 'sleep',
-    title: 'Before Sleeping',
-    arabic: 'بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا',
-    transliteration: 'Bismika Allāhumma amūtu wa-aḥyā',
-    urdu: 'اے اللہ تیرے نام سے مرتا ہوں اور جیتا ہوں',
-    english: 'In Your name O Allah, I die and I live.',
-    source: 'Bukhari',
-  },
-  {
-    id: 'sleep-02',
-    category: 'sleep',
-    title: 'Tasbeeh at Night',
-    arabic: 'سُبْحَانَ اللَّهِ — ٣٣ مرتبہ\nالْحَمْدُ لِلَّهِ — ٣٣ مرتبہ\nاللَّهُ أَكْبَرُ — ٣٤ مرتبہ',
-    transliteration: 'Subḥānallāh (33×) · Alḥamdulillāh (33×) · Allāhu Akbar (34×)',
-    urdu: 'اللہ پاک ہے (33 بار) · تمام تعریفیں اللہ کے لیے ہیں (33 بار) · اللہ سب سے بڑا ہے (34 بار)',
-    english: 'Glory be to Allah (33×) · All praise is for Allah (33×) · Allah is the Greatest (34×)',
-    source: 'Bukhari, Muslim',
-  },
-  // General
-  {
-    id: 'general-01',
-    category: 'general',
-    title: 'Entering Home',
-    arabic: 'اللَّهُمَّ إِنِّي أَسْأَلُكَ خَيْرَ الْمَوْلِجِ وَخَيْرَ الْمَخْرَجِ، بِسْمِ اللَّهِ وَلَجْنَا، وَبِسْمِ اللَّهِ خَرَجْنَا، وَعَلَى اللَّهِ رَبِّنَا تَوَكَّلْنَا',
-    transliteration: 'Allāhumma innī as\'aluka khayral-mawliji wa-khayral-makhraji, bismillāhi walajnā, wa-bismillāhi kharajnā, wa-\'alallāhi rabbinā tawakkalnā',
-    urdu: 'اے اللہ میں تجھ سے داخل ہونے کی بھلائی اور نکلنے کی بھلائی مانگتا ہوں، اللہ کے نام سے ہم داخل ہوئے اور اللہ کے نام سے نکلے اور اپنے رب اللہ پر بھروسہ کیا',
-    english: 'O Allah, I ask You for the good of entering and the good of leaving. In the Name of Allah we enter and in the Name of Allah we leave, and upon our Lord Allah we place our trust.',
-    source: 'Abu Dawud',
-  },
-  {
-    id: 'general-02',
-    category: 'general',
-    title: 'Dua for Guidance',
-    arabic: 'اللَّهُمَّ اهْدِنِي وَسَدِّدْنِي',
-    transliteration: 'Allāhummahdini wa-saddidnī',
-    urdu: 'اے اللہ مجھے ہدایت دے اور مجھے سیدھا رکھ',
-    english: 'O Allah, guide me and make me steadfast.',
-    source: 'Muslim',
-  },
-  {
-    id: 'general-03',
-    category: 'general',
-    title: 'Dua for Forgiveness',
-    arabic: 'رَبِّ اغْفِرْ لِي وَتُبْ عَلَيَّ إِنَّكَ أَنْتَ التَّوَّابُ الرَّحِيمُ',
-    transliteration: 'Rabbighfir lī wa-tub \'alayya innaka antat-tawwābur-raḥīm',
-    urdu: 'اے میرے رب مجھے بخش دے اور میری توبہ قبول فرما، بے شک تو ہی توبہ قبول کرنے والا مہربان ہے',
-    english: 'My Lord, forgive me and accept my repentance. Indeed, You are the Accepting of repentance, the Merciful.',
-    source: 'Tirmidhi',
-  },
-  // Silsila Awrad
-  {
-    id: 'silsila-01',
-    category: 'silsila',
-    title: 'Darood Ghawthiyya',
-    arabic: 'اللَّهُمَّ صَلِّ عَلَى سَيِّدِنَا مُحَمَّدٍ النَّبِيِّ الْأُمِّيِّ وَعَلَى آلِهِ وَصَحْبِهِ وَسَلِّمْ',
-    transliteration: 'Allāhumma ṣalli \'alā sayyidinā Muḥammadin-nabiyyil-ummiyyi wa-\'alā ālihi wa-ṣaḥbihi wa-sallim',
-    urdu: 'اے اللہ درود بھیج ہمارے سردار محمد ﷺ نبی امی پر اور ان کی آل اور صحابہ پر اور سلام بھیج',
-    english: 'O Allah, send blessings upon our master Muhammad, the unlettered Prophet, and upon his family and companions, and send peace.',
-    source: 'Silsila Awrad',
-  },
-  {
-    id: 'silsila-02',
-    category: 'silsila',
-    title: 'Daily Zikr — After Fajr',
-    arabic: 'يَا عَزِيزُ يَا اللَّهُ — ١٠٠ مرتبہ',
-    transliteration: 'Yā \'Azīzu yā Allāh — 100 times after Fajr',
-    urdu: 'یا عزیز یا اللہ — نماز فجر کے بعد 100 بار',
-    english: 'O The Mighty, O Allah — 100 times after Fajr prayer',
-    source: 'Shajra Tayyiba — Silsila Awrad',
-  },
-  {
-    id: 'silsila-03',
-    category: 'silsila',
-    title: 'Daily Zikr — After Zuhr',
-    arabic: 'يَا كَرِيمُ يَا اللَّهُ — ١٠٠ مرتبہ',
-    transliteration: 'Yā Karīmu yā Allāh — 100 times after Zuhr',
-    urdu: 'یا کریم یا اللہ — نماز ظہر کے بعد 100 بار',
-    english: 'O The Generous, O Allah — 100 times after Zuhr prayer',
-    source: 'Shajra Tayyiba — Silsila Awrad',
-  },
-  {
-    id: 'silsila-04',
-    category: 'silsila',
-    title: 'Daily Zikr — After Asr',
-    arabic: 'يَا جَبَّارُ يَا اللَّهُ — ١٠٠ مرتبہ',
-    transliteration: 'Yā Jabbāru yā Allāh — 100 times after Asr',
-    urdu: 'یا جبار یا اللہ — نماز عصر کے بعد 100 بار',
-    english: 'O The Compeller, O Allah — 100 times after Asr prayer',
-    source: 'Shajra Tayyiba — Silsila Awrad',
-  },
-  {
-    id: 'silsila-05',
-    category: 'silsila',
-    title: 'Daily Zikr — After Maghrib',
-    arabic: 'يَا سَتَّارُ يَا اللَّهُ — ١٠٠ مرتبہ',
-    transliteration: 'Yā Sattāru yā Allāh — 100 times after Maghrib',
-    urdu: 'یا ستار یا اللہ — نماز مغرب کے بعد 100 بار',
-    english: 'O The Concealer (of faults), O Allah — 100 times after Maghrib prayer',
-    source: 'Shajra Tayyiba — Silsila Awrad',
-  },
-  {
-    id: 'silsila-06',
-    category: 'silsila',
-    title: 'Daily Zikr — After Isha',
-    arabic: 'يَا غَفَّارُ يَا اللَّهُ — ١٠٠ مرتبہ',
-    transliteration: 'Yā Ghaffāru yā Allāh — 100 times after Isha',
-    urdu: 'یا غفار یا اللہ — نماز عشاء کے بعد 100 بار',
-    english: 'O The Oft-Forgiving, O Allah — 100 times after Isha prayer',
-    source: 'Shajra Tayyiba — Silsila Awrad',
-  },
+const TABS: { key: TabKey; labelAr: string; labelEn: string }[] = [
+  { key: 'darood', labelAr: 'درود', labelEn: 'Darood' },
+  { key: 'panch_ganj', labelAr: 'پنج گنج', labelEn: 'Panch Ganj' },
+  { key: 'zikr', labelAr: 'ذکر', labelEn: 'Zikr' },
+  { key: 'wazaif', labelAr: 'وظائف', labelEn: 'Wazaif' },
+  { key: 'hisaar', labelAr: 'حصار', labelEn: 'Hisaar' },
+  { key: 'shab', labelAr: 'شب', labelEn: 'Night' },
+  { key: 'surahs', labelAr: 'سورتیں', labelEn: 'Surahs' },
+  { key: 'tasawwur', labelAr: 'تصوّر', labelEn: 'Tasawwur' },
+  { key: 'munajat', labelAr: 'مناجات', labelEn: 'Munajat' },
+  { key: 'hidayat', labelAr: 'ہدایات', labelEn: 'Hidayat' },
 ];
 
-const CATEGORIES = [
-  { key: 'all', label: 'All' },
-  { key: 'silsila', label: 'Silsila Awrad' },
-  { key: 'morning', label: 'Morning' },
-  { key: 'evening', label: 'Evening' },
-  { key: 'after_salah', label: 'After Salah' },
-  { key: 'sleep', label: 'Sleep' },
-  { key: 'general', label: 'General' },
-];
-
-// ─── Dua Card ─────────────────────────────────────────────────────────────────
-function DuaCard({ dua }: { dua: Dua }) {
-  const colors = useColors();
-  const [expanded, setExpanded] = useState(false);
-
-  return (
-    <Pressable
-      onPress={() => {
-        if (Platform.OS !== 'web') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-        setExpanded(!expanded);
-      }}
-      style={[
-        styles.duaCard,
-        { backgroundColor: colors.surface, borderColor: colors.border },
-      ]}
-    >
-      <View style={styles.duaCardHeader}>
-        <View style={styles.duaCardHeaderLeft}>
-          <Text style={[styles.duaTitle, { color: colors.foreground }]}>{dua.title}</Text>
-          <Text style={[styles.duaSource, { color: colors.muted }]}>{dua.source}</Text>
-        </View>
-        <Text style={[styles.expandChevron, { color: colors.muted }]}>
-          {expanded ? '▲' : '▼'}
-        </Text>
-      </View>
-
-      {/* Arabic text always visible */}
-      <Text style={[styles.duaArabic, { color: colors.foreground }]}>{dua.arabic}</Text>
-
-      {expanded && (
-        <>
-          <View style={[styles.duaDivider, { backgroundColor: colors.border }]} />
-          <Text style={[styles.duaTranslit, { color: colors.primary }]}>{dua.transliteration}</Text>
-          <View style={[styles.duaDivider, { backgroundColor: colors.border }]} />
-          <Text style={[styles.duaUrdu, { color: colors.foreground }]}>{dua.urdu}</Text>
-          <View style={[styles.duaDivider, { backgroundColor: colors.border }]} />
-          <Text style={[styles.duaEnglish, { color: colors.muted }]}>{dua.english}</Text>
-        </>
-      )}
-    </Pressable>
-  );
-}
-
-// ─── Duas Screen ──────────────────────────────────────────────────────────────
 export default function DuasScreen() {
-  const router = useRouter();
   const colors = useColors();
-  const [activeCategory, setActiveCategory] = useState('all');
-  const { hPad, fs, isTablet, contentWidth, width } = useResponsive();
-  const innerWidth = isTablet ? Math.min(contentWidth, width) : width;
+  const { fs, hPad, isTablet } = useResponsive();
+  const [activeTab, setActiveTab] = useState<TabKey>('darood');
 
-  const filtered = activeCategory === 'all'
-    ? DUAS
-    : DUAS.filter((d) => d.category === activeCategory);
+  const maxWidth = isTablet ? 680 : undefined;
 
-  return (
-    <ScreenContainer>
-      <View style={{ width: innerWidth, alignSelf: isTablet ? 'center' : undefined, flex: 1 }}>
-      {/* Header */}
-      <View style={[styles.header, { borderBottomColor: colors.border, paddingHorizontal: hPad }]}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={[styles.backText, { color: colors.primary, fontSize: fs(16) }]}>‹ Back</Text>
-        </Pressable>
-        <View style={styles.headerCenter}>
-          <Text style={[styles.headerTitle, { color: colors.foreground, fontSize: fs(16) }]}>Daily Duas</Text>
-          <Text style={[styles.headerArabic, { color: colors.primary, fontSize: fs(13) }]}>أذكار يومية</Text>
+  const s = StyleSheet.create({
+    header: {
+      paddingHorizontal: hPad,
+      paddingTop: 20,
+      paddingBottom: 12,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    headerTitle: {
+      fontSize: fs(22),
+      fontWeight: '700',
+      color: colors.foreground,
+      letterSpacing: -0.5,
+    },
+    headerSub: {
+      fontSize: fs(13),
+      color: colors.muted,
+      marginTop: 2,
+    },
+    tabsScroll: {
+      paddingHorizontal: hPad,
+      paddingVertical: 10,
+    },
+    tab: {
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.background,
+      marginRight: 8,
+    },
+    tabActive: {
+      backgroundColor: colors.primary,
+      borderColor: colors.primary,
+    },
+    tabLabel: { fontSize: fs(12), color: colors.muted, fontWeight: '500' },
+    tabLabelActive: { color: '#FFFFFF' },
+    tabBorder: { borderBottomWidth: 1, borderBottomColor: colors.border },
+    inner: {
+      paddingHorizontal: hPad,
+      paddingTop: 20,
+      paddingBottom: 60,
+      alignSelf: 'center',
+      width: '100%',
+      maxWidth,
+    },
+    sectionTitle: {
+      fontSize: fs(18),
+      fontWeight: '700',
+      color: colors.foreground,
+      marginBottom: 4,
+      textAlign: 'right',
+      writingDirection: 'rtl',
+    },
+    sectionTitleEn: {
+      fontSize: fs(13),
+      fontWeight: '600',
+      color: colors.muted,
+      marginBottom: 16,
+    },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: 16,
+      marginBottom: 16,
+    },
+    arabic: {
+      fontSize: fs(20),
+      color: colors.foreground,
+      textAlign: 'right',
+      lineHeight: fs(36),
+      fontWeight: '600',
+      writingDirection: 'rtl',
+    },
+    translit: {
+      fontSize: fs(13),
+      color: colors.primary,
+      marginTop: 8,
+      fontStyle: 'italic',
+      lineHeight: fs(20),
+    },
+    urdu: {
+      fontSize: fs(14),
+      color: colors.foreground,
+      marginTop: 8,
+      textAlign: 'right',
+      lineHeight: fs(26),
+      writingDirection: 'rtl',
+    },
+    english: {
+      fontSize: fs(13),
+      color: colors.muted,
+      marginTop: 6,
+      lineHeight: fs(20),
+    },
+    divider: { height: 1, backgroundColor: colors.border, marginVertical: 12 },
+    countBadge: {
+      backgroundColor: colors.primary + '18',
+      borderRadius: 8,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      alignSelf: 'flex-start',
+      marginTop: 10,
+    },
+    countText: { fontSize: fs(12), color: colors.primary, fontWeight: '600' },
+    timeBadge: {
+      backgroundColor: colors.warning + '18',
+      borderRadius: 8,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      alignSelf: 'flex-start',
+      marginTop: 6,
+    },
+    timeText: { fontSize: fs(11), color: colors.warning, fontWeight: '500' },
+    infoBox: {
+      backgroundColor: colors.primary + '10',
+      borderRadius: 10,
+      padding: 12,
+      marginTop: 12,
+      borderLeftWidth: 3,
+      borderLeftColor: colors.primary,
+    },
+    infoText: { fontSize: fs(13), color: colors.foreground, lineHeight: fs(20) },
+    stepRow: { flexDirection: 'row', gap: 12, marginBottom: 14 },
+    stepNum: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      backgroundColor: colors.primary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      flexShrink: 0,
+    },
+    stepNumText: { fontSize: fs(12), color: '#FFFFFF', fontWeight: '700' },
+    stepContent: { flex: 1 },
+    stepUrdu: {
+      fontSize: fs(14),
+      color: colors.foreground,
+      textAlign: 'right',
+      lineHeight: fs(24),
+      writingDirection: 'rtl',
+    },
+    stepEn: { fontSize: fs(12), color: colors.muted, marginTop: 4, lineHeight: fs(18) },
+    stepArabic: {
+      fontSize: fs(16),
+      color: colors.foreground,
+      textAlign: 'right',
+      lineHeight: fs(28),
+      marginTop: 6,
+      writingDirection: 'rtl',
+    },
+    verseRow: {
+      paddingBottom: 10,
+      marginBottom: 10,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.border,
+    },
+    verseUrdu: {
+      fontSize: fs(15),
+      color: colors.foreground,
+      textAlign: 'right',
+      lineHeight: fs(28),
+      writingDirection: 'rtl',
+    },
+    verseEn: { fontSize: fs(12), color: colors.muted, lineHeight: fs(18), marginTop: 2 },
+    pointTitle: {
+      fontSize: fs(14),
+      fontWeight: '700',
+      color: colors.foreground,
+      marginBottom: 6,
+    },
+    pointNum: {
+      width: 24,
+      height: 24,
+      borderRadius: 12,
+      backgroundColor: colors.primary + '20',
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: 8,
+      alignSelf: 'flex-start',
+    },
+    pointNumText: { fontSize: fs(11), color: colors.primary, fontWeight: '700' },
+    badgeRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 10 },
+  });
+
+  // ─── Tab Content Renderers ─────────────────────────────────────────────────
+
+  const renderDarood = () => (
+    <ScrollView contentContainerStyle={s.inner}>
+      <Text style={s.sectionTitle}>{DAROOD_GHAWTHIYYA.arabic}</Text>
+      <Text style={s.sectionTitleEn}>Darood Ghawthiyya — درود غوثیہ</Text>
+      <View style={s.card}>
+        <Text style={s.arabic}>{DAROOD_GHAWTHIYYA.arabic}</Text>
+        <View style={s.divider} />
+        <Text style={s.translit}>{DAROOD_GHAWTHIYYA.transliteration}</Text>
+        <Text style={s.urdu}>{DAROOD_GHAWTHIYYA.urdu}</Text>
+        <Text style={s.english}>{DAROOD_GHAWTHIYYA.english}</Text>
+        <View style={s.infoBox}>
+          <Text style={s.infoText}>{DAROOD_GHAWTHIYYA.instruction}</Text>
         </View>
-        <View style={{ width: 60 }} />
       </View>
 
-      {/* Category Filter */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={[styles.filterRow, { paddingHorizontal: hPad }]}
-        style={[styles.filterBar, { borderBottomColor: colors.border }]}
-      >
-        {CATEGORIES.map((cat) => (
-          <Pressable
-            key={cat.key}
-            onPress={() => setActiveCategory(cat.key)}
+      <Text style={[s.sectionTitleEn, { marginTop: 8 }]}>Fazilat Darood — فضیلت درود شریف</Text>
+      <View style={s.card}>
+        <Text style={s.english}>{FAZILAT_DAROOD.description}</Text>
+        <View style={s.divider} />
+        <Text style={[s.urdu, { fontSize: fs(13) }]}>{FAZILAT_DAROOD.hadith}</Text>
+        <View style={s.divider} />
+        <Text style={s.english}>{FAZILAT_DAROOD.hadithEn}</Text>
+      </View>
+    </ScrollView>
+  );
+
+  const renderPanchGanj = () => (
+    <ScrollView contentContainerStyle={s.inner}>
+      <Text style={s.sectionTitle}>{PANCH_GANJ.title}</Text>
+      <Text style={s.sectionTitleEn}>{PANCH_GANJ.titleEn}</Text>
+      <View style={s.infoBox}>
+        <Text style={s.infoText}>{PANCH_GANJ.intro}</Text>
+      </View>
+      <View style={{ height: 16 }} />
+      {PANCH_GANJ.items.map((item, i) => (
+        <View key={i} style={s.card}>
+          <Text style={s.arabic}>{item.arabic}</Text>
+          <Text style={s.translit}>{item.transliteration}</Text>
+          <Text style={s.urdu}>{item.urdu}</Text>
+          <Text style={s.english}>{item.english}</Text>
+          <View style={s.badgeRow}>
+            <View style={s.countBadge}><Text style={s.countText}>{item.count}</Text></View>
+            <View style={s.timeBadge}><Text style={s.timeText}>{item.time}</Text></View>
+          </View>
+        </View>
+      ))}
+      <View style={s.infoBox}>
+        <Text style={s.infoText}>{PANCH_GANJ.closing}</Text>
+      </View>
+    </ScrollView>
+  );
+
+  const renderZikr = () => (
+    <ScrollView contentContainerStyle={s.inner}>
+      <Text style={s.sectionTitle}>{ZIKR_NAFIYYA_ITHBAT.title}</Text>
+      <Text style={s.sectionTitleEn}>{ZIKR_NAFIYYA_ITHBAT.titleEn}</Text>
+      {ZIKR_NAFIYYA_ITHBAT.items.map((item, i) => (
+        <View key={i} style={s.card}>
+          <Text style={s.arabic}>{item.arabic}</Text>
+          <Text style={s.translit}>{item.transliteration}</Text>
+          <Text style={s.urdu}>{item.urdu}</Text>
+          <Text style={s.english}>{item.english}</Text>
+          <View style={s.countBadge}><Text style={s.countText}>{item.count}</Text></View>
+        </View>
+      ))}
+      <View style={s.infoBox}>
+        <Text style={s.infoText}>{ZIKR_NAFIYYA_ITHBAT.instruction}</Text>
+      </View>
+
+      <View style={{ height: 24 }} />
+      <Text style={s.sectionTitle}>{TARKIB_ZIKR_JAHAR.title}</Text>
+      <Text style={s.sectionTitleEn}>{TARKIB_ZIKR_JAHAR.titleEn}</Text>
+      {TARKIB_ZIKR_JAHAR.steps.map((step) => (
+        <View key={step.step} style={s.stepRow}>
+          <View style={s.stepNum}><Text style={s.stepNumText}>{step.step}</Text></View>
+          <View style={s.stepContent}>
+            <Text style={s.stepUrdu}>{step.urdu}</Text>
+            <Text style={s.stepEn}>{step.english}</Text>
+            {step.arabic ? <Text style={s.stepArabic}>{step.arabic}</Text> : null}
+          </View>
+        </View>
+      ))}
+    </ScrollView>
+  );
+
+  const renderWazaif = () => (
+    <ScrollView contentContainerStyle={s.inner}>
+      <Text style={s.sectionTitle}>{WAZIFA_HAJAT.title}</Text>
+      <Text style={s.sectionTitleEn}>{WAZIFA_HAJAT.titleEn}</Text>
+      {WAZIFA_HAJAT.items.map((item) => (
+        <View key={item.number} style={s.card}>
+          <View style={s.pointNum}><Text style={s.pointNumText}>{item.number}</Text></View>
+          <Text style={s.pointTitle}>{item.title}</Text>
+          <Text style={s.arabic}>{item.arabic}</Text>
+          <Text style={s.translit}>{item.transliteration}</Text>
+          <View style={s.divider} />
+          <Text style={s.urdu}>{item.urdu}</Text>
+          <View style={s.divider} />
+          <Text style={s.english}>{item.english}</Text>
+          <View style={s.countBadge}><Text style={s.countText}>{item.count}</Text></View>
+        </View>
+      ))}
+    </ScrollView>
+  );
+
+  const renderHisaar = () => (
+    <ScrollView contentContainerStyle={s.inner}>
+      <Text style={s.sectionTitle}>{WAZIFA_HISAAR.title}</Text>
+      <Text style={s.sectionTitleEn}>{WAZIFA_HISAAR.titleEn}</Text>
+      <View style={s.card}>
+        <Text style={s.arabic}>{WAZIFA_HISAAR.arabic}</Text>
+        <View style={s.divider} />
+        <Text style={s.translit}>{WAZIFA_HISAAR.transliteration}</Text>
+        <View style={s.divider} />
+        <Text style={s.urdu}>{WAZIFA_HISAAR.urdu}</Text>
+        <View style={s.divider} />
+        <Text style={s.english}>{WAZIFA_HISAAR.english}</Text>
+        <View style={s.infoBox}>
+          <Text style={s.infoText}>{WAZIFA_HISAAR.instruction}</Text>
+        </View>
+      </View>
+    </ScrollView>
+  );
+
+  const renderShab = () => (
+    <ScrollView contentContainerStyle={s.inner}>
+      <Text style={s.sectionTitle}>{SHAB_WAZIFA.title}</Text>
+      <Text style={s.sectionTitleEn}>{SHAB_WAZIFA.titleEn}</Text>
+      {SHAB_WAZIFA.steps.map((step) => (
+        <View key={step.step} style={s.stepRow}>
+          <View style={s.stepNum}><Text style={s.stepNumText}>{step.step}</Text></View>
+          <View style={s.stepContent}>
+            <Text style={s.stepUrdu}>{step.urdu}</Text>
+            <Text style={s.stepEn}>{step.english}</Text>
+            {step.arabic ? <Text style={s.stepArabic}>{step.arabic}</Text> : null}
+          </View>
+        </View>
+      ))}
+      <View style={s.infoBox}>
+        <Text style={s.infoText}>{SHAB_WAZIFA.special}</Text>
+      </View>
+    </ScrollView>
+  );
+
+  const renderSurahs = () => (
+    <ScrollView contentContainerStyle={s.inner}>
+      <Text style={s.sectionTitle}>سورتوں کا معمول</Text>
+      <Text style={s.sectionTitleEn}>Daily Surah Recitation Schedule</Text>
+      {SURAH_SCHEDULE.map((item, i) => (
+        <View key={i} style={s.card}>
+          <Text style={s.arabic}>{item.surah}</Text>
+          <Text style={s.translit}>{item.english}</Text>
+          <View style={s.badgeRow}>
+            <View style={s.timeBadge}><Text style={s.timeText}>{item.time}</Text></View>
+          </View>
+          <Text style={s.english}>{item.benefit}</Text>
+        </View>
+      ))}
+    </ScrollView>
+  );
+
+  const renderTasawwur = () => (
+    <ScrollView contentContainerStyle={s.inner}>
+      <Text style={s.sectionTitle}>{TASAWWUR_SHEIKH.title}</Text>
+      <Text style={s.sectionTitleEn}>{TASAWWUR_SHEIKH.titleEn}</Text>
+      <View style={s.card}>
+        <Text style={s.urdu}>{TASAWWUR_SHEIKH.description}</Text>
+        <View style={s.divider} />
+        <Text style={s.english}>{TASAWWUR_SHEIKH.english}</Text>
+      </View>
+    </ScrollView>
+  );
+
+  const renderMunajat = () => (
+    <ScrollView contentContainerStyle={s.inner}>
+      <Text style={s.sectionTitle}>{MUNAJAT.title}</Text>
+      <Text style={s.sectionTitleEn}>{MUNAJAT.titleEn}</Text>
+      <View style={s.card}>
+        {MUNAJAT.verses.map((verse, i) => (
+          <View
+            key={i}
             style={[
-              styles.filterChip,
-              {
-                backgroundColor: activeCategory === cat.key ? colors.primary : colors.surface,
-                borderColor: activeCategory === cat.key ? colors.primary : colors.border,
-              },
+              s.verseRow,
+              i === MUNAJAT.verses.length - 1 && { borderBottomWidth: 0, marginBottom: 0, paddingBottom: 0 },
             ]}
           >
-            <Text
-              style={[
-                styles.filterChipText,
-                { color: activeCategory === cat.key ? '#FFFFFF' : colors.muted },
-              ]}
-            >
-              {cat.label}
-            </Text>
-          </Pressable>
+            <Text style={s.verseUrdu}>{verse.urdu}</Text>
+            <Text style={s.verseEn}>{verse.english}</Text>
+          </View>
         ))}
-      </ScrollView>
-
-      {/* Instruction */}
-      <View style={[styles.instructionBanner, { backgroundColor: colors.primaryMuted, borderColor: colors.primary, marginHorizontal: hPad }]}>
-        <Text style={[styles.instructionText, { color: colors.primary }]}>
-          Tap any dua to expand and see transliteration, Urdu, and English translation.
-        </Text>
       </View>
 
-      {/* Duas List */}
-      <FlatList
-        data={filtered}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <DuaCard dua={item} />}
-        contentContainerStyle={[styles.list, { paddingHorizontal: hPad }]}
-        showsVerticalScrollIndicator={false}
-      />
+      <View style={{ height: 16 }} />
+      <Text style={s.sectionTitle}>{YAAD_DAHANI.title}</Text>
+      <Text style={s.sectionTitleEn}>{YAAD_DAHANI.titleEn}</Text>
+      <View style={s.card}>
+        <Text style={s.urdu}>{YAAD_DAHANI.poem.persian}</Text>
+        <View style={s.divider} />
+        <Text style={s.english}>{YAAD_DAHANI.poem.translation}</Text>
       </View>
+      <View style={s.infoBox}>
+        <Text style={s.urdu}>{YAAD_DAHANI.reminder}</Text>
+        <View style={{ height: 8 }} />
+        <Text style={s.english}>{YAAD_DAHANI.reminderEn}</Text>
+      </View>
+    </ScrollView>
+  );
+
+  const renderHidayat = () => (
+    <ScrollView contentContainerStyle={s.inner}>
+      <Text style={s.sectionTitle}>{ZARURI_HIDAYAT.title}</Text>
+      <Text style={s.sectionTitleEn}>{ZARURI_HIDAYAT.titleEn}</Text>
+      {ZARURI_HIDAYAT.points.map((point) => (
+        <View key={point.number} style={s.card}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+            <View style={s.pointNum}><Text style={s.pointNumText}>{point.number}</Text></View>
+            <Text style={s.pointTitle}>{point.title}</Text>
+          </View>
+          <Text style={s.urdu}>{point.urdu}</Text>
+          <View style={s.divider} />
+          <Text style={s.english}>{point.english}</Text>
+        </View>
+      ))}
+    </ScrollView>
+  );
+
+  const renderContent = () => {
+    switch (activeTab) {
+      case 'darood': return renderDarood();
+      case 'panch_ganj': return renderPanchGanj();
+      case 'zikr': return renderZikr();
+      case 'wazaif': return renderWazaif();
+      case 'hisaar': return renderHisaar();
+      case 'shab': return renderShab();
+      case 'surahs': return renderSurahs();
+      case 'tasawwur': return renderTasawwur();
+      case 'munajat': return renderMunajat();
+      case 'hidayat': return renderHidayat();
+    }
+  };
+
+  return (
+    <ScreenContainer edges={['top', 'left', 'right']}>
+      <View style={s.header}>
+        <Text style={s.headerTitle}>Duas & Wazaif</Text>
+        <Text style={s.headerSub}>دعائیں اور وظائف — Prayers & Practices</Text>
+      </View>
+
+      <View style={s.tabBorder}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={s.tabsScroll}
+        >
+          {TABS.map((tab) => (
+            <TouchableOpacity
+              key={tab.key}
+              style={[s.tab, activeTab === tab.key && s.tabActive]}
+              onPress={() => setActiveTab(tab.key)}
+              activeOpacity={0.7}
+            >
+              <Text style={[s.tabLabel, activeTab === tab.key && s.tabLabelActive]}>
+                {tab.labelAr}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </View>
+
+      {renderContent()}
     </ScreenContainer>
   );
 }
-
-const styles = StyleSheet.create({
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  backBtn: {
-    width: 60,
-  },
-  backText: {
-    fontSize: 16,
-    fontWeight: '500',
-  },
-  headerCenter: {
-    alignItems: 'center',
-    gap: 2,
-  },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: -0.2,
-  },
-  headerArabic: {
-    fontSize: 13,
-    fontWeight: '500',
-  },
-  filterBar: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    flexGrow: 0,
-  },
-  filterRow: {
-    paddingVertical: 10,
-    gap: 8,
-  },
-  filterChip: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-  },
-  filterChipText: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  instructionBanner: {
-    marginTop: 12,
-    marginBottom: 4,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-  },
-  instructionText: {
-    fontSize: 12,
-    lineHeight: 17,
-  },
-  list: {
-    paddingVertical: 16,
-    gap: 10,
-    paddingBottom: 40,
-  },
-  duaCard: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: 10,
-    padding: 14,
-    gap: 10,
-    marginBottom: 2,
-  },
-  duaCardHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  duaCardHeaderLeft: {
-    flex: 1,
-    gap: 2,
-  },
-  duaTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    letterSpacing: -0.1,
-  },
-  duaSource: {
-    fontSize: 11,
-    fontWeight: '400',
-  },
-  expandChevron: {
-    fontSize: 10,
-    marginTop: 2,
-    marginLeft: 8,
-  },
-  duaArabic: {
-    fontSize: 20,
-    lineHeight: 34,
-    textAlign: 'right',
-    fontWeight: '500',
-    letterSpacing: 0.5,
-  },
-  duaDivider: {
-    height: StyleSheet.hairlineWidth,
-  },
-  duaTranslit: {
-    fontSize: 13,
-    lineHeight: 20,
-    fontStyle: 'italic',
-  },
-  duaUrdu: {
-    fontSize: 14,
-    lineHeight: 24,
-    textAlign: 'right',
-  },
-  duaEnglish: {
-    fontSize: 13,
-    lineHeight: 20,
-  },
-});

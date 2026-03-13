@@ -161,3 +161,15 @@
 - [x] Fix PDFRow: icon + title + arrow don't align on all sizes
 - [x] Fix Tab bar: labels clip on small phones
 - [x] Fix all FlatList/ScrollView: contentContainerStyle missing paddingBottom for tab bar
+
+## PDF Content Completeness Fix
+
+- [x] Re-read all 24 pages of Shajra PDF and audit missing content
+- [x] Add all missing duas/prayers to shajra-content.ts
+- [x] Add Darood Ghawthiyya complete Arabic text
+- [x] Add Panch Ganj Qadiri complete Arabic text
+- [x] Add Qada Hajat prayer complete Arabic text
+- [x] Add Zaruri Hidayat (essential guidance) complete text
+- [x] Add all silsila chain members (all 29+ links)
+- [x] Rebuild Duas screen to show ALL content from PDF
+- [x] Rebuild Shajra screen to show ALL content from PDF
