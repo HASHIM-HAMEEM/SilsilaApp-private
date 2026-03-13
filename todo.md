@@ -248,3 +248,9 @@
 - [x] Admin booking list: tapping a booking card navigates to /booking/[id] detail screen (was already implemented)
 - [x] Slot auto-unavailable: when a user books a slot, mark isAvailable:false in store immediately (was already implemented)
 - [x] My Mulaqat: filter tabs already implemented with 4 tabs: Upcoming / Pending / Past / Canceled with counts
+
+## Splash Screen & App Name Fix
+
+- [x] Fix app name in app.config.ts (was already Silsila - only the splash screen code was wrong)
+- [x] Fix loading/splash screen UI: replaced PureProfile letter logo with Silsila Islamic geometric medallion
+- [x] Remove all PureProfile references from visible UI (app/index.tsx)
