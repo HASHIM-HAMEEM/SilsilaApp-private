@@ -9,17 +9,13 @@ import Animated, {
   useSharedValue, useAnimatedStyle, withTiming, withDelay,
   Easing,
 } from 'react-native-reanimated';
-import Svg, { Path, Circle, Line } from 'react-native-svg';
+import Svg, { Path, Circle } from 'react-native-svg';
 import { ScreenContainer } from '@/components/screen-container';
 import { useAuthStore } from '@/lib/store';
-import { signInWithGoogleCredential } from '@/lib/firebase-auth';
+import { signInWithGooglePopup } from '@/lib/firebase-auth';
 import { useColors } from '@/hooks/use-colors';
 import { useToast } from '@/components/ui/toast';
 import { useResponsive } from '@/hooks/use-responsive';
-import * as Google from 'expo-auth-session/providers/google';
-import * as WebBrowser from 'expo-web-browser';
-
-WebBrowser.maybeCompleteAuthSession();
 
 // ─── Doodle header illustration ───────────────────────────────────────────────
 function HeaderDoodle({ color }: { color: string }) {
@@ -163,31 +159,6 @@ export default function SignInScreen() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
 
-  const [, googleResponse, promptGoogleAsync] = Google.useAuthRequest({
-    androidClientId: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID,
-    iosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
-    webClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
-  });
-
-  useEffect(() => {
-    if (googleResponse?.type === 'success') {
-      const idToken = googleResponse.authentication?.idToken;
-      if (idToken) handleGoogleToken(idToken);
-    }
-  }, [googleResponse]);
-
-  const handleGoogleToken = async (idToken: string) => {
-    setGoogleLoading(true);
-    const result = await signInWithGoogleCredential(idToken);
-    setGoogleLoading(false);
-    if (result.success) {
-      showToast('Welcome!', 'success');
-      router.replace('/(tabs)' as any);
-    } else {
-      showToast(result.error ?? 'Google sign-in failed.', 'error');
-    }
-  };
-
   const passwordRef = useRef<TextInput | null>(null);
 
   // Entry animations
@@ -232,6 +203,20 @@ export default function SignInScreen() {
       router.replace('/(tabs)' as any);
     } else {
       showToast(result.error ?? 'Sign in failed.', 'error');
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setGoogleLoading(true);
+    const result = await signInWithGooglePopup();
+    setGoogleLoading(false);
+    if (result.success) {
+      showToast('Welcome!', 'success');
+      router.replace('/(tabs)' as any);
+    } else {
+      if (result.error !== 'Sign-in was cancelled.') {
+        showToast(result.error ?? 'Google sign-in failed.', 'error');
+      }
     }
   };
 
@@ -347,7 +332,7 @@ export default function SignInScreen() {
 
             {/* Google Sign-In button */}
             <Pressable
-              onPress={() => promptGoogleAsync()}
+              onPress={handleGoogleSignIn}
               disabled={googleLoading}
               style={({ pressed }) => [
                 styles.googleBtn,
@@ -364,19 +349,6 @@ export default function SignInScreen() {
                 {googleLoading ? 'Signing in…' : 'Continue with Google'}
               </Text>
             </Pressable>
-          </Animated.View>
-
-          {/* Firebase auth note */}
-          <Animated.View style={formStyle}>
-            <View style={[styles.hint, { backgroundColor: colors.primaryMuted, borderColor: colors.border }]}>
-              <Text style={[styles.hintLabel, { color: colors.primary, fontSize: fs(11) }]}>
-                FIREBASE AUTH ACTIVE
-              </Text>
-              <Text style={[styles.hintText, { color: colors.muted, fontSize: fs(13) }]}>
-                Register a new account or sign in with Google. Admin role is auto-assigned to{' '}
-                <Text style={{ color: colors.foreground, fontWeight: '600' }}>admin@silsila.app</Text>.
-              </Text>
-            </View>
           </Animated.View>
 
           {/* Footer links */}
@@ -501,18 +473,6 @@ const styles = StyleSheet.create({
   googleBtnText: {
     fontWeight: '600',
   },
-  hint: {
-    borderRadius: 12,
-    padding: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    gap: 4,
-  },
-  hintLabel: {
-    fontWeight: '700',
-    letterSpacing: 1,
-    marginBottom: 4,
-  },
-  hintText: {},
   footer: {
     gap: 12,
     alignItems: 'center',

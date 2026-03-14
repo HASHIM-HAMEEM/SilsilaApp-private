@@ -1,6 +1,6 @@
 /**
  * Firebase Authentication service for Silsila.
- * Supports: email/password sign-in, sign-up, Google Sign-In (via expo-auth-session), sign-out.
+ * Supports: email/password sign-in, sign-up, Google Sign-In (popup), sign-out.
  * On first sign-in, creates a Firestore user document.
  */
 import {
@@ -9,6 +9,7 @@ import {
   signOut as firebaseSignOut,
   GoogleAuthProvider,
   signInWithCredential,
+  signInWithPopup,
   onAuthStateChanged,
   updateProfile as updateFirebaseProfile,
   type User as FirebaseUser,
@@ -99,7 +100,7 @@ export async function signUpWithEmail(data: {
   }
 }
 
-// ─── Google Sign-In (via expo-auth-session token exchange) ───────────────────
+// ─── Google Sign-In (via expo-auth-session token exchange — native only) ──────
 export async function signInWithGoogleCredential(
   idToken: string,
 ): Promise<{ success: boolean; user?: User; error?: string }> {
@@ -110,6 +111,24 @@ export async function signInWithGoogleCredential(
     return { success: true, user };
   } catch (err: unknown) {
     const code = (err as { code?: string }).code ?? '';
+    return { success: false, error: `Google sign-in failed (${code}). Please try again.` };
+  }
+}
+
+// ─── Google Sign-In (via Firebase signInWithPopup — web & Expo Go) ────────────
+export async function signInWithGooglePopup(): Promise<{ success: boolean; user?: User; error?: string }> {
+  try {
+    const provider = new GoogleAuthProvider();
+    provider.addScope('email');
+    provider.addScope('profile');
+    const cred = await signInWithPopup(auth, provider);
+    const user = await resolveAppUser(cred.user);
+    return { success: true, user };
+  } catch (err: unknown) {
+    const code = (err as { code?: string }).code ?? '';
+    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+      return { success: false, error: 'Sign-in was cancelled.' };
+    }
     return { success: false, error: `Google sign-in failed (${code}). Please try again.` };
   }
 }

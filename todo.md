@@ -318,3 +318,9 @@
 - [x] Audit admin/user sync: broadcast notification → appears in user Notifications (getAllUserIds + createNotification)
 - [x] Verify all UI screens render correctly with live Firestore data
 - [x] TypeScript: 0 errors after content update — schema mismatch (time vs startTime/endTime) fixed in seed
+
+## Bug Fix — ExpoCryptoAES Crash
+
+- [x] Fix sign-in.tsx: remove expo-auth-session/providers/google import that causes ExpoCryptoAES crash on web
+- [x] Replace Google OAuth with Firebase signInWithPopup (web) / signInWithRedirect (native) pattern
+- [x] Verify sign-in screen loads without errors on web
