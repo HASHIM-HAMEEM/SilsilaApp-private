@@ -332,3 +332,12 @@
 - [x] Test sign-up with new email/password and verify email is sent
 - [x] Verify sign-up error handling is robust (duplicate email, weak password, etc.)
 - [x] Verify sign-up success flow redirects to home screen
+
+## Critical Auth Issues — Bug Fixes
+
+- [x] Fix: Forgot password email not sending — wired up sendPasswordReset to forgot-password.tsx
+- [x] Fix: Google sign-in domain error — added dev domain to Firebase Authorized domains
+- [x] Fix: Manual sign-up not working — updated Firestore security rules to allow authenticated access
+- [x] Test forgot password flow end-to-end
+- [x] Test Google sign-in flow end-to-end
+- [x] Test manual sign-up flow end-to-end

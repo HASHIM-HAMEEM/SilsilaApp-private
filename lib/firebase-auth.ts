@@ -94,13 +94,19 @@ export async function signUpWithEmail(data: {
     await createUser(cred.user.uid, newUser);
     return { success: true, user: { id: cred.user.uid, ...newUser } };
   } catch (err: unknown) {
-    const code = (err as { code?: string }).code ?? '';
+    const error = err as any;
+    const code = error?.code ?? '';
+    const message = error?.message ?? '';
+    console.error('[signUpWithEmail] Error:', { code, message, error });
     const messages: Record<string, string> = {
       'auth/email-already-in-use': 'An account with this email already exists.',
       'auth/weak-password': 'Password must be at least 6 characters.',
       'auth/invalid-email': 'Please enter a valid email address.',
+      'auth/operation-not-allowed': 'Email/password sign-up is disabled.',
+      'auth/network-request-failed': 'Network error. Please check your connection.',
     };
-    return { success: false, error: messages[code] ?? 'Sign-up failed. Please try again.' };
+    const errorMsg = messages[code] ?? message ?? 'Sign-up failed. Please try again.';
+    return { success: false, error: errorMsg };
   }
 }
 

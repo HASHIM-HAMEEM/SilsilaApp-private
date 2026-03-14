@@ -11,6 +11,8 @@ import Svg, { Path, Circle } from 'react-native-svg';
 import { ScreenContainer } from '@/components/screen-container';
 import { useColors } from '@/hooks/use-colors';
 import { useResponsive } from '@/hooks/use-responsive';
+import { useToast } from '@/components/ui/toast';
+import { sendPasswordReset } from '@/lib/firebase-auth';
 
 function HeaderDoodle({ color }: { color: string }) {
   return (
@@ -38,6 +40,8 @@ export default function ForgotPasswordScreen() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
   const [focused, setFocused] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const { showToast } = useToast();
 
   const formOpacity = useSharedValue(0);
   const formY = useSharedValue(20);
@@ -52,11 +56,20 @@ export default function ForgotPasswordScreen() {
     transform: [{ translateY: formY.value }],
   }));
 
-  const handleSend = () => {
+  const handleSend = async () => {
     if (!email.trim()) { setError('Email is required.'); return; }
     if (!/\S+@\S+\.\S+/.test(email)) { setError('Enter a valid email address.'); return; }
     setError('');
-    setSent(true);
+    setLoading(true);
+    const result = await sendPasswordReset(email.trim());
+    setLoading(false);
+    if (result.success) {
+      setSent(true);
+      showToast('Password reset email sent! Check your inbox.', 'success');
+    } else {
+      setError(result.error ?? 'Failed to send reset email.');
+      showToast(result.error ?? 'Failed to send reset email.', 'error');
+    }
   };
 
   const formWidth = isTablet ? Math.min(contentWidth, 480) : width;
@@ -177,13 +190,14 @@ export default function ForgotPasswordScreen() {
 
                 <Pressable
                   onPress={handleSend}
+                  disabled={loading}
                   style={({ pressed }) => [
                     styles.sendBtn,
-                    { backgroundColor: colors.primary, opacity: pressed ? 0.88 : 1 },
+                    { backgroundColor: colors.primary, opacity: loading ? 0.6 : pressed ? 0.88 : 1 },
                   ]}
                 >
                   <Text style={[styles.sendBtnText, { fontSize: fs(16), color: colors.onPrimary }]}>
-                    Send Reset Link
+                    {loading ? 'Sending...' : 'Send Reset Link'}
                   </Text>
                 </Pressable>
               </Animated.View>
