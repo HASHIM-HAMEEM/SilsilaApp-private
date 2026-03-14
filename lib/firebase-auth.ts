@@ -1,6 +1,6 @@
 /**
  * Firebase Authentication service for Silsila.
- * Supports: email/password sign-in, sign-up, Google Sign-In (popup), sign-out.
+ * Supports: email/password sign-in, sign-up, Google Sign-In (popup), email verification, sign-out.
  * On first sign-in, creates a Firestore user document.
  */
 import {
@@ -10,6 +10,8 @@ import {
   GoogleAuthProvider,
   signInWithCredential,
   signInWithPopup,
+  sendEmailVerification,
+  sendPasswordResetEmail,
   onAuthStateChanged,
   updateProfile as updateFirebaseProfile,
   type User as FirebaseUser,
@@ -77,6 +79,8 @@ export async function signUpWithEmail(data: {
     const cred = await createUserWithEmailAndPassword(auth, data.email, data.password);
     // Update Firebase display name
     await updateFirebaseProfile(cred.user, { displayName: data.fullName });
+    // Send email verification
+    await sendEmailVerification(cred.user);
     // Create Firestore user doc
     const isAdmin = data.email.toLowerCase() === ADMIN_EMAIL;
     const newUser: Omit<User, 'id'> = {
@@ -97,6 +101,22 @@ export async function signUpWithEmail(data: {
       'auth/invalid-email': 'Please enter a valid email address.',
     };
     return { success: false, error: messages[code] ?? 'Sign-up failed. Please try again.' };
+  }
+}
+
+// ─── Send Password Reset Email ─────────────────────────────────────────────────
+export async function sendPasswordReset(email: string): Promise<{ success: boolean; error?: string }> {
+  try {
+    await sendPasswordResetEmail(auth, email);
+    return { success: true };
+  } catch (err: unknown) {
+    const code = (err as { code?: string }).code ?? '';
+    const messages: Record<string, string> = {
+      'auth/user-not-found': 'No account found with that email.',
+      'auth/invalid-email': 'Please enter a valid email address.',
+      'auth/too-many-requests': 'Too many attempts. Please try again later.',
+    };
+    return { success: false, error: messages[code] ?? 'Failed to send reset email. Please try again.' };
   }
 }
 

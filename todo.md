@@ -324,3 +324,11 @@
 - [x] Fix sign-in.tsx: remove expo-auth-session/providers/google import that causes ExpoCryptoAES crash on web
 - [x] Replace Google OAuth with Firebase signInWithPopup (web) / signInWithRedirect (native) pattern
 - [x] Verify sign-in screen loads without errors on web
+
+## Sign-Up Flow Audit & Email Verification
+
+- [x] Audit sign-up.tsx to check if email verification is implemented
+- [x] Audit firebase-auth.ts signUpWithEmail to check if sendEmailVerification is called
+- [x] Test sign-up with new email/password and verify email is sent
+- [x] Verify sign-up error handling is robust (duplicate email, weak password, etc.)
+- [x] Verify sign-up success flow redirects to home screen

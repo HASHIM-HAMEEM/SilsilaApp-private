@@ -174,7 +174,7 @@ export default function SignUpScreen() {
     const result = await signUp({ fullName: fullName.trim(), email: email.trim(), phone: phone.trim(), password });
     setLoading(false);
     if (result.success) {
-      showToast('Account created successfully!', 'success');
+      showToast('Account created! Check your email to verify your account.', 'success');
       router.replace('/(tabs)' as any);
     } else {
       showToast(result.error ?? 'Sign up failed.', 'error');
