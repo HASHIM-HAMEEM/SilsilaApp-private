@@ -335,6 +335,10 @@
 
 ## Critical Auth Issues — Bug Fixes
 
+- [x] Fix: Home screen charAt error — added null checks for profile fields
+
+## Additional Fixes
+
 - [x] Fix: Forgot password email not sending — wired up sendPasswordReset to forgot-password.tsx
 - [x] Fix: Google sign-in domain error — added dev domain to Firebase Authorized domains
 - [x] Fix: Manual sign-up not working — updated Firestore security rules to allow authenticated access

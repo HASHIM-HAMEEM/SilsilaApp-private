@@ -371,7 +371,7 @@ export default function HomeScreen() {
                   },
                 ]}>
                   <Text style={[styles.profileAvatarText, { color: colors.primary, fontSize: fs(22) }]}>
-                    {profile.fullName.charAt(0)}
+                    {profile?.fullName?.charAt(0) ?? 'S'}
                   </Text>
                 </View>
                 <View style={styles.profileCardText}>
@@ -380,13 +380,13 @@ export default function HomeScreen() {
                     numberOfLines={1}
                     adjustsFontSizeToFit
                   >
-                    {profile.fullName}
+                    {profile?.fullName ?? 'Sheikh'}
                   </Text>
                   <Text style={[styles.profileTitle, { color: colors.primary, fontSize: fs(12) }]} numberOfLines={1}>
-                    {profile.title}
+                    {profile?.title ?? 'Qadri Silsila'}
                   </Text>
                   <Text style={[styles.profileBio, { color: colors.muted, fontSize: fs(13), lineHeight: fs(19) }]} numberOfLines={2}>
-                    {profile.shortBio}
+                    {profile?.shortBio ?? 'Loading...'}
                   </Text>
                 </View>
               </View>
