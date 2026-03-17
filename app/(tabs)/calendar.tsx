@@ -208,7 +208,8 @@ export default function CalendarScreen() {
                     <Text style={[
                       styles.dayNum,
                       {
-                        color: !inMonth ? colors.border : isSelected ? colors.background : colors.foreground,
+                        color: !inMonth ? colors.muted : isSelected ? colors.background : colors.foreground,
+                        opacity: inMonth ? 1 : 0.55,
                         fontSize: fs(13),
                       },
                     ]}>

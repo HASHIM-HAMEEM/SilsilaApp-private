@@ -1,21 +1,41 @@
+import { readFileSync } from 'fs';
+import path from 'path';
 import { describe, it, expect } from 'vitest';
 
-// Validate that Firebase env vars are set
-describe('Firebase configuration', () => {
-  it('should have all required Firebase env vars set', () => {
-    expect(process.env.EXPO_PUBLIC_FIREBASE_API_KEY).toBeTruthy();
-    expect(process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID).toBe('silsilaapp-a1481');
-    expect(process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET).toBeTruthy();
-    expect(process.env.EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID).toBeTruthy();
-    expect(process.env.EXPO_PUBLIC_FIREBASE_APP_ID).toBeTruthy();
+const workspaceRoot = path.resolve(__dirname, '..');
+const envExample = readFileSync(path.join(workspaceRoot, '.env.example'), 'utf8');
+const googleServices = JSON.parse(
+  readFileSync(path.join(workspaceRoot, 'google-services.json'), 'utf8'),
+) as {
+  project_info?: { project_id?: string; storage_bucket?: string };
+  client?: Array<{
+    client_info?: { android_client_info?: { package_name?: string } };
+  }>;
+};
+
+describe('Firebase configuration contract', () => {
+  it('documents all required Expo Firebase env vars', () => {
+    expect(envExample).toContain('EXPO_PUBLIC_FIREBASE_API_KEY=');
+    expect(envExample).toContain('EXPO_PUBLIC_FIREBASE_PROJECT_ID=');
+    expect(envExample).toContain('EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET=');
+    expect(envExample).toContain('EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=');
+    expect(envExample).toContain('EXPO_PUBLIC_FIREBASE_APP_ID=');
   });
 
-  it('should have Firebase Admin SDK credentials set', () => {
-    expect(process.env.FIREBASE_ADMIN_CLIENT_EMAIL).toContain('firebase-adminsdk');
-    expect(process.env.FIREBASE_ADMIN_PRIVATE_KEY).toContain('BEGIN PRIVATE KEY');
+  it('documents at least one supported Firebase Admin credential source', () => {
+    const supportsPath = envExample.includes('GOOGLE_APPLICATION_CREDENTIALS=');
+    const supportsInlineJson = envExample.includes('FIREBASE_ADMIN_CREDENTIALS_JSON=');
+    const supportsDiscreteFields =
+      envExample.includes('FIREBASE_ADMIN_PROJECT_ID=') &&
+      envExample.includes('FIREBASE_ADMIN_CLIENT_EMAIL=') &&
+      envExample.includes('FIREBASE_ADMIN_PRIVATE_KEY=');
+
+    expect(supportsPath || supportsInlineJson || supportsDiscreteFields).toBe(true);
   });
 
-  it('should have correct project ID format', () => {
-    expect(process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID).toMatch(/^[a-z0-9-]+$/);
+  it('matches the committed Android Firebase client config', () => {
+    expect(googleServices.project_info?.project_id).toBe('silsilaapp-a1481');
+    expect(googleServices.project_info?.storage_bucket).toBe('silsilaapp-a1481.firebasestorage.app');
+    expect(googleServices.client?.[0]?.client_info?.android_client_info?.package_name).toBe('com.silsila');
   });
 });

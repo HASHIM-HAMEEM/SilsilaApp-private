@@ -1,0 +1,391 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function currentUid() {
+      return request.auth.uid;
+    }
+
+    function isSelf(uid) {
+      return signedIn() && currentUid() == uid;
+    }
+
+    function isTimestampOrString(value) {
+      return value is timestamp || value is string;
+    }
+
+    function isAdmin() {
+      return signedIn() && (
+        request.auth.token.role == 'admin' ||
+        (
+          exists(/databases/$(database)/documents/users/$(currentUid())) &&
+          get(/databases/$(database)/documents/users/$(currentUid())).data.role == 'admin'
+        )
+      );
+    }
+
+    function bookingStatuses() {
+      return [
+        'pending',
+        'approved',
+        'rejected',
+        'cancelled_by_user',
+        'cancelled_by_admin',
+        'completed',
+      ];
+    }
+
+    function notificationTypes() {
+      return [
+        'booking_submitted',
+        'booking_approved',
+        'booking_rejected',
+        'booking_cancelled',
+        'program_update',
+        'pdf_updated',
+        'general',
+      ];
+    }
+
+    function eventCategories() {
+      return ['workshop', 'seminar', 'consultation', 'webinar', 'other'];
+    }
+
+    function eventStatuses() {
+      return ['upcoming', 'ongoing', 'completed', 'cancelled'];
+    }
+
+    function isValidUserDoc(data) {
+      return data.keys().hasAll(['role', 'fullName', 'email', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['role', 'fullName', 'email', 'phone', 'avatarUrl', 'createdAt', 'updatedAt']) &&
+        data.role in ['user', 'admin'] &&
+        data.fullName is string &&
+        data.email is string &&
+        (!data.keys().hasAny(['phone']) || data.phone is string) &&
+        (!data.keys().hasAny(['avatarUrl']) || data.avatarUrl is string) &&
+        isTimestampOrString(data.createdAt) &&
+        isTimestampOrString(data.updatedAt);
+    }
+
+    function isValidBookingDoc(data) {
+      return data.keys().hasAll([
+          'userId',
+          'slotId',
+          'fullName',
+          'email',
+          'phone',
+          'reason',
+          'status',
+          'createdAt',
+          'updatedAt',
+        ]) &&
+        data.keys().hasOnly([
+          'userId',
+          'slotId',
+          'fullName',
+          'email',
+          'phone',
+          'reason',
+          'status',
+          'adminNote',
+          'createdAt',
+          'updatedAt',
+          'canceledAt',
+          'canceledBy',
+        ]) &&
+        data.userId is string &&
+        data.slotId is string &&
+        data.fullName is string &&
+        data.email is string &&
+        data.phone is string &&
+        data.reason is string &&
+        data.status in bookingStatuses() &&
+        (!data.keys().hasAny(['adminNote']) || data.adminNote is string) &&
+        (!data.keys().hasAny(['canceledAt']) || isTimestampOrString(data.canceledAt)) &&
+        (!data.keys().hasAny(['canceledBy']) || data.canceledBy in ['user', 'admin']) &&
+        isTimestampOrString(data.createdAt) &&
+        isTimestampOrString(data.updatedAt);
+    }
+
+    function isValidSlotDoc(data) {
+      return data.keys().hasAll([
+          'date',
+          'startTime',
+          'endTime',
+          'isAvailable',
+          'isBlocked',
+          'createdBy',
+          'createdAt',
+          'updatedAt',
+        ]) &&
+        data.keys().hasOnly([
+          'date',
+          'startTime',
+          'endTime',
+          'time',
+          'duration',
+          'isAvailable',
+          'isBlocked',
+          'createdBy',
+          'createdAt',
+          'updatedAt',
+        ]) &&
+        data.date is string &&
+        data.startTime is string &&
+        data.endTime is string &&
+        (!data.keys().hasAny(['time']) || data.time is string) &&
+        (!data.keys().hasAny(['duration']) || data.duration is int) &&
+        data.isAvailable is bool &&
+        data.isBlocked is bool &&
+        data.createdBy is string &&
+        isTimestampOrString(data.createdAt) &&
+        isTimestampOrString(data.updatedAt);
+    }
+
+    function isValidEventDoc(data) {
+      return data.keys().hasAll([
+          'title',
+          'description',
+          'date',
+          'startTime',
+          'endTime',
+          'location',
+          'status',
+          'category',
+          'createdAt',
+          'updatedAt',
+        ]) &&
+        data.keys().hasOnly([
+          'title',
+          'description',
+          'date',
+          'startTime',
+          'endTime',
+          'time',
+          'location',
+          'speaker',
+          'status',
+          'category',
+          'categoryLabel',
+          'imageUrl',
+          'isPublic',
+          'createdAt',
+          'updatedAt',
+        ]) &&
+        data.title is string &&
+        data.description is string &&
+        data.date is string &&
+        data.startTime is string &&
+        data.endTime is string &&
+        (!data.keys().hasAny(['time']) || data.time is string) &&
+        data.location is string &&
+        (!data.keys().hasAny(['speaker']) || data.speaker is string) &&
+        data.status in eventStatuses() &&
+        data.category in eventCategories() &&
+        (!data.keys().hasAny(['categoryLabel']) || data.categoryLabel is string) &&
+        (!data.keys().hasAny(['imageUrl']) || data.imageUrl is string) &&
+        (!data.keys().hasAny(['isPublic']) || data.isPublic is bool) &&
+        isTimestampOrString(data.createdAt) &&
+        isTimestampOrString(data.updatedAt);
+    }
+
+    function isValidNotificationDoc(data) {
+      return data.keys().hasAll(['userId', 'title', 'body', 'type', 'isRead', 'createdAt']) &&
+        data.keys().hasOnly(['userId', 'title', 'body', 'type', 'isRead', 'createdAt', 'relatedId']) &&
+        data.userId is string &&
+        data.title is string &&
+        data.body is string &&
+        data.type in notificationTypes() &&
+        data.isRead is bool &&
+        (!data.keys().hasAny(['relatedId']) || data.relatedId is string) &&
+        isTimestampOrString(data.createdAt);
+    }
+
+    function isValidProfileDoc(data) {
+      return data.keys().hasAll([
+          'id',
+          'fullName',
+          'title',
+          'shortBio',
+          'longBio',
+          'qualifications',
+          'services',
+          'socialLinks',
+          'updatedAt',
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'fullName',
+          'title',
+          'shortBio',
+          'longBio',
+          'qualifications',
+          'services',
+          'imageUrl',
+          'socialLinks',
+          'updatedAt',
+        ]) &&
+        data.id is string &&
+        data.fullName is string &&
+        data.title is string &&
+        data.shortBio is string &&
+        data.longBio is string &&
+        data.qualifications is list &&
+        data.services is list &&
+        (!data.keys().hasAny(['imageUrl']) || data.imageUrl is string) &&
+        data.socialLinks is list &&
+        isTimestampOrString(data.updatedAt);
+    }
+
+    function isValidContactDoc(data) {
+      return data.keys().hasAll([
+          'id',
+          'phone',
+          'email',
+          'address',
+          'workingHours',
+          'socialLinks',
+          'updatedAt',
+        ]) &&
+        data.keys().hasOnly([
+          'id',
+          'phone',
+          'email',
+          'whatsapp',
+          'address',
+          'mapUrl',
+          'website',
+          'workingHours',
+          'socialLinks',
+          'updatedAt',
+        ]) &&
+        data.id is string &&
+        data.phone is string &&
+        data.email is string &&
+        (!data.keys().hasAny(['whatsapp']) || data.whatsapp is string) &&
+        data.address is string &&
+        (!data.keys().hasAny(['mapUrl']) || data.mapUrl is string) &&
+        (!data.keys().hasAny(['website']) || data.website is string) &&
+        data.workingHours is list &&
+        data.socialLinks is list &&
+        isTimestampOrString(data.updatedAt);
+    }
+
+    function isValidPdfsDoc(data) {
+      return data.keys().hasAll(['list', 'updatedAt']) &&
+        data.keys().hasOnly(['list', 'updatedAt']) &&
+        data.list is list &&
+        isTimestampOrString(data.updatedAt);
+    }
+
+    function userCanUpdateOwnProfile(uid) {
+      return isSelf(uid) &&
+        isValidUserDoc(request.resource.data) &&
+        request.resource.data.role == resource.data.role &&
+        request.resource.data.email == resource.data.email &&
+        request.resource.data.createdAt == resource.data.createdAt;
+    }
+
+    function userCanCancelBooking() {
+      return signedIn() &&
+        resource.data.userId == currentUid() &&
+        resource.data.status in ['pending', 'approved'] &&
+        isValidBookingDoc(request.resource.data) &&
+        request.resource.data.userId == resource.data.userId &&
+        request.resource.data.slotId == resource.data.slotId &&
+        request.resource.data.fullName == resource.data.fullName &&
+        request.resource.data.email == resource.data.email &&
+        request.resource.data.phone == resource.data.phone &&
+        request.resource.data.reason == resource.data.reason &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.status == 'cancelled_by_user' &&
+        request.resource.data.canceledBy == 'user' &&
+        request.resource.data.adminNote == resource.data.adminNote;
+    }
+
+    function userCanToggleSlotAvailability() {
+      return signedIn() &&
+        !resource.data.isBlocked &&
+        isValidSlotDoc(request.resource.data) &&
+        request.resource.data.date == resource.data.date &&
+        request.resource.data.startTime == resource.data.startTime &&
+        request.resource.data.endTime == resource.data.endTime &&
+        request.resource.data.createdBy == resource.data.createdBy &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.isBlocked == resource.data.isBlocked &&
+        (!resource.data.keys().hasAny(['time']) || request.resource.data.time == resource.data.time) &&
+        (!resource.data.keys().hasAny(['duration']) || request.resource.data.duration == resource.data.duration);
+    }
+
+    function userCanMarkNotificationRead() {
+      return signedIn() &&
+        resource.data.userId == currentUid() &&
+        isValidNotificationDoc(request.resource.data) &&
+        request.resource.data.userId == resource.data.userId &&
+        request.resource.data.title == resource.data.title &&
+        request.resource.data.body == resource.data.body &&
+        request.resource.data.type == resource.data.type &&
+        request.resource.data.createdAt == resource.data.createdAt &&
+        request.resource.data.relatedId == resource.data.relatedId &&
+        request.resource.data.isRead == true;
+    }
+
+    match /users/{uid} {
+      allow get: if isSelf(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isSelf(uid) &&
+        isValidUserDoc(request.resource.data) &&
+        (
+          request.resource.data.role == 'user' ||
+          (request.resource.data.role == 'admin' && request.resource.data.email == 'admin@silsila.app')
+        );
+      allow update: if userCanUpdateOwnProfile(uid) || (isAdmin() && isValidUserDoc(request.resource.data));
+      allow delete: if isAdmin();
+    }
+
+    match /bookings/{bookingId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == currentUid());
+      allow create: if signedIn() &&
+        isValidBookingDoc(request.resource.data) &&
+        request.resource.data.userId == currentUid() &&
+        request.resource.data.status == 'pending' &&
+        !request.resource.data.keys().hasAny(['adminNote', 'canceledAt', 'canceledBy']);
+      allow update: if (isAdmin() && isValidBookingDoc(request.resource.data)) || userCanCancelBooking();
+      allow delete: if isAdmin();
+    }
+
+    match /slots/{slotId} {
+      allow get, list: if true;
+      allow create: if isAdmin() && isValidSlotDoc(request.resource.data);
+      allow update: if (isAdmin() && isValidSlotDoc(request.resource.data)) || userCanToggleSlotAvailability();
+      allow delete: if isAdmin();
+    }
+
+    match /events/{eventId} {
+      allow get, list: if true;
+      allow create, update: if isAdmin() && isValidEventDoc(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == currentUid());
+      allow create: if isAdmin() && isValidNotificationDoc(request.resource.data);
+      allow update: if (isAdmin() && isValidNotificationDoc(request.resource.data)) || userCanMarkNotificationRead();
+      allow delete: if isAdmin();
+    }
+
+    match /config/{docId} {
+      allow get, list: if true;
+
+      allow write: if isAdmin() && (
+        (docId == 'profile' && isValidProfileDoc(request.resource.data)) ||
+        (docId == 'contact' && isValidContactDoc(request.resource.data)) ||
+        (docId == 'pdfs' && isValidPdfsDoc(request.resource.data))
+      );
+    }
+  }
+}

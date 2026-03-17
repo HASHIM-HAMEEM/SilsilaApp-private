@@ -13,6 +13,7 @@ import * as Haptics from 'expo-haptics';
 import { ScreenContainer } from '@/components/screen-container';
 import { useColors } from '@/hooks/use-colors';
 import { useAuthStore, useAppDataStore } from '@/lib/store';
+import { allowsNotification, useNotificationPreferences } from '@/lib/notification-preferences';
 import { useResponsive } from '@/hooks/use-responsive';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 
@@ -173,6 +174,7 @@ export default function HomeScreen() {
   const colors = useColors();
   const { user } = useAuthStore();
   const { notifications, bookings, profile, events } = useAppDataStore();
+  const { preferences } = useNotificationPreferences();
   const { hPad, fs, isTablet, contentWidth, width } = useResponsive();
   const isAdmin = user?.role === 'admin';
   const upcomingEvents = useMemo(
@@ -181,7 +183,10 @@ export default function HomeScreen() {
   );
 
   const unreadCount = notifications.filter(
-    (n: { userId: string; isRead: boolean }) => n.userId === user?.id && !n.isRead,
+    (n: { userId: string; isRead: boolean; type: string }) =>
+      n.userId === user?.id &&
+      !n.isRead &&
+      allowsNotification(n.type as any, preferences),
   ).length;
 
   // Admin stats

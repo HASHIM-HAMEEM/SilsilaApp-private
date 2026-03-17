@@ -1,14 +1,13 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useResponsive } from '@/hooks/use-responsive';
 import {
-  ScrollView, View, Text, Pressable, TextInput, StyleSheet, Alert, FlatList, KeyboardAvoidingView, Platform,
+  ScrollView, View, Text, Pressable, TextInput, StyleSheet, Alert, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ScreenContainer } from '@/components/screen-container';
 import { PageHeader } from '@/components/ui/page-header';
 import { SectionHeader } from '@/components/ui/section-header';
 import { BookingCard } from '@/components/ui/booking-card';
-import { StatusBadge } from '@/components/ui/status-badge';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -16,7 +15,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useColors } from '@/hooks/use-colors';
 import { useAuthStore, useAppDataStore } from '@/lib/store';
 import { useToast } from '@/components/ui/toast';
-import type { Booking, PDFDocument } from '@/types';
+import type { ProgramEvent, PDFDocument } from '@/types';
 import dayjs from 'dayjs';
 
 type AdminTab = 'bookings' | 'slots' | 'events' | 'profile' | 'pdfs' | 'contact' | 'notifications';
@@ -31,6 +30,9 @@ const TABS: Array<{ key: AdminTab; label: string; icon: any }> = [
   { key: 'notifications', label: 'Notify', icon: 'bell.fill' },
 ];
 
+const EVENT_CATEGORY_OPTIONS: ProgramEvent['category'][] = ['workshop', 'seminar', 'webinar', 'consultation', 'other'];
+const EVENT_STATUS_OPTIONS: ProgramEvent['status'][] = ['upcoming', 'ongoing', 'completed', 'cancelled'];
+
 export default function AdminScreen() {
   const router = useRouter();
   const colors = useColors();
@@ -40,7 +42,7 @@ export default function AdminScreen() {
     approveBooking, rejectBooking, cancelBooking,
     createSlot, deleteSlot,
     createEvent, updateEvent, deleteEvent,
-    updateProfile, updateContact, updatePdf,
+    updateProfile, updateContact, savePdfs,
     sendNotification,
     sendNotificationToUser,
   } = useAppDataStore();
@@ -71,7 +73,8 @@ export default function AdminScreen() {
   const [evEnd, setEvEnd] = useState('');
   const [evLocation, setEvLocation] = useState('');
   const [evDesc, setEvDesc] = useState('');
-  const [evCategory, setEvCategory] = useState('workshop');
+  const [evCategory, setEvCategory] = useState<ProgramEvent['category']>('workshop');
+  const [evStatus, setEvStatus] = useState<ProgramEvent['status']>('upcoming');
 
   // ── Profile state ──
   const [profName, setProfName] = useState(profile.fullName);
@@ -103,6 +106,33 @@ export default function AdminScreen() {
   const [notifBody, setNotifBody] = useState('');
   const [notifSending, setNotifSending] = useState(false);
 
+  useEffect(() => {
+    setProfName(profile.fullName);
+    setProfTitle(profile.title);
+    setProfShortBio(profile.shortBio);
+    setProfLongBio(profile.longBio);
+    setProfQuals(profile.qualifications.join('\n'));
+    setProfServices(profile.services.join('\n'));
+  }, [profile]);
+
+  useEffect(() => {
+    setPdf1Title(pdfs[0]?.title ?? '');
+    setPdf1Desc(pdfs[0]?.description ?? '');
+    setPdf1Url(pdfs[0]?.fileUrl ?? '');
+    setPdf2Title(pdfs[1]?.title ?? '');
+    setPdf2Desc(pdfs[1]?.description ?? '');
+    setPdf2Url(pdfs[1]?.fileUrl ?? '');
+  }, [pdfs]);
+
+  useEffect(() => {
+    setCtPhone(contact.phone);
+    setCtEmail(contact.email);
+    setCtWhatsapp(contact.whatsapp ?? '');
+    setCtAddress(contact.address);
+    setCtWebsite(contact.website ?? '');
+    setCtMapUrl(contact.mapUrl ?? '');
+  }, [contact]);
+
   // Guard: only admin can access
   if (!user || user.role !== 'admin') {
     return (
@@ -118,70 +148,122 @@ export default function AdminScreen() {
   const upcomingSlots = slots.filter(s => s.date >= dayjs().format('YYYY-MM-DD')).sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
 
   // ── Booking actions ──
-  const handleApprove = (bookingId: string) => {
+  const handleApprove = async (bookingId: string) => {
     const booking = bookings.find(b => b.id === bookingId);
     if (!booking) return;
     const slot = slots.find(s => s.id === booking.slotId);
     const slotDateStr = slot ? dayjs(slot.date).format('dddd, MMMM D, YYYY') : '';
     const slotTimeStr = slot ? `${slot.startTime} – ${slot.endTime}` : '';
-    approveBooking(bookingId);
-    sendNotificationToUser(booking.userId, {
-      title: 'Mulaqat Approved',
-      body: `Your Mulaqat on ${slotDateStr} at ${slotTimeStr} has been approved. Jazakallah Khair.`,
-      type: 'booking_approved',
-    });
-    showToast('Booking approved and user notified.', 'success');
+    try {
+      await approveBooking(bookingId);
+      await sendNotificationToUser(booking.userId, {
+        title: 'Mulaqat Approved',
+        body: `Your Mulaqat on ${slotDateStr} at ${slotTimeStr} has been approved. Jazakallah Khair.`,
+        type: 'booking_approved',
+      });
+      showToast('Booking approved and user notified.', 'success');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to approve the booking.';
+      showToast(message, 'error');
+    }
   };
-  const handleReject = (bookingId: string) => {
+  const handleReject = async (bookingId: string) => {
     if (!rejectNote.trim()) { showToast('Please provide a rejection reason.', 'error'); return; }
     const booking = bookings.find(b => b.id === bookingId);
     if (!booking) return;
-    rejectBooking(bookingId, rejectNote.trim());
-    sendNotificationToUser(booking.userId, {
-      title: 'Mulaqat Request Declined',
-      body: `Your Mulaqat request has been declined. Reason: ${rejectNote.trim()}`,
-      type: 'booking_rejected',
-    });
-    setRejectingId(null); setRejectNote('');
-    showToast('Booking rejected and user notified.', 'info');
+    try {
+      await rejectBooking(bookingId, rejectNote.trim());
+      await sendNotificationToUser(booking.userId, {
+        title: 'Mulaqat Request Declined',
+        body: `Your Mulaqat request has been declined. Reason: ${rejectNote.trim()}`,
+        type: 'booking_rejected',
+      });
+      setRejectingId(null); setRejectNote('');
+      showToast('Booking rejected and user notified.', 'info');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to reject the booking.';
+      showToast(message, 'error');
+    }
   };
-  const handleAdminCancel = (bookingId: string) => {
+  const handleAdminCancel = async (bookingId: string) => {
     if (!cancelNote.trim()) { showToast('Please provide a cancellation note.', 'error'); return; }
     const booking = bookings.find(b => b.id === bookingId);
     if (!booking) return;
     const slot = slots.find(s => s.id === booking.slotId);
     const slotDateStr = slot ? dayjs(slot.date).format('MMM D, YYYY') : '';
-    cancelBooking(bookingId, 'admin', cancelNote.trim());
-    sendNotificationToUser(booking.userId, {
-      title: 'Mulaqat Cancelled',
-      body: `Your Mulaqat${slotDateStr ? ` on ${slotDateStr}` : ''} has been cancelled. Note: ${cancelNote.trim()}`,
-      type: 'booking_cancelled',
-    });
-    setCancelingId(null); setCancelNote('');
-    showToast('Booking cancelled and user notified.', 'info');
+    try {
+      await cancelBooking(bookingId, 'admin', cancelNote.trim());
+      await sendNotificationToUser(booking.userId, {
+        title: 'Mulaqat Cancelled',
+        body: `Your Mulaqat${slotDateStr ? ` on ${slotDateStr}` : ''} has been cancelled. Note: ${cancelNote.trim()}`,
+        type: 'booking_cancelled',
+      });
+      setCancelingId(null); setCancelNote('');
+      showToast('Booking cancelled and user notified.', 'info');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to cancel the booking.';
+      showToast(message, 'error');
+    }
   };
 
   // ── Slot actions ──
-  const handleCreateSlot = () => {
+  const handleCreateSlot = async () => {
     if (!newSlotDate || !newSlotStart || !newSlotEnd) { showToast('Please fill in date and times.', 'error'); return; }
     if (newSlotStart >= newSlotEnd) { showToast('End time must be after start time.', 'error'); return; }
-    createSlot({ date: newSlotDate, startTime: newSlotStart, endTime: newSlotEnd, isAvailable: true, isBlocked: false, createdBy: user.id });
-    showToast('Slot created.', 'success');
+    try {
+      await createSlot({ date: newSlotDate, startTime: newSlotStart, endTime: newSlotEnd, isAvailable: true, isBlocked: false, createdBy: user.id });
+      showToast('Slot created.', 'success');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to create the slot.';
+      showToast(message, 'error');
+    }
   };
 
-  const handleBlockDate = () => {
+  const handleBlockDate = async () => {
     if (!blockDate) { showToast('Enter a date to block.', 'error'); return; }
     const dateSlots = slots.filter(s => s.date === blockDate);
     if (dateSlots.length === 0) { showToast('No slots found for that date.', 'error'); return; }
-    dateSlots.forEach(s => deleteSlot(s.id));
-    showToast(`All slots on ${dayjs(blockDate).format('MMM D')} removed.`, 'info');
-    setBlockDate('');
+    const blockedSlotIds = new Set(dateSlots.map(s => s.id));
+    const activeBookings = bookings.filter(b =>
+      blockedSlotIds.has(b.slotId) && (b.status === 'pending' || b.status === 'approved')
+    );
+    if (activeBookings.length > 0) {
+      showToast('Cancel or complete active bookings on this date before removing its slots.', 'error');
+      return;
+    }
+    try {
+      await Promise.all(dateSlots.map(s => deleteSlot(s.id)));
+      showToast(`All slots on ${dayjs(blockDate).format('MMM D')} removed.`, 'info');
+      setBlockDate('');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to remove all slots for that date.';
+      showToast(message, 'error');
+    }
   };
 
   const handleDeleteSlot = (slotId: string) => {
+    const activeBooking = bookings.find(b =>
+      b.slotId === slotId && (b.status === 'pending' || b.status === 'approved')
+    );
+    if (activeBooking) {
+      showToast('This slot has an active booking. Cancel or complete it before deleting the slot.', 'error');
+      return;
+    }
     Alert.alert('Delete Slot', 'Remove this time slot?', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => { deleteSlot(slotId); showToast('Slot deleted.', 'info'); } },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteSlot(slotId);
+            showToast('Slot deleted.', 'info');
+          } catch (error) {
+            const message = error instanceof Error ? error.message : 'Failed to delete the slot.';
+            showToast(message, 'error');
+          }
+        },
+      },
     ]);
   };
 
@@ -192,71 +274,143 @@ export default function AdminScreen() {
       if (!ev) return;
       setEditingEventId(eventId);
       setEvTitle(ev.title); setEvDate(ev.date); setEvStart(ev.startTime); setEvEnd(ev.endTime);
-      setEvLocation(ev.location); setEvDesc(ev.description); setEvCategory(ev.category);
+      setEvLocation(ev.location); setEvDesc(ev.description); setEvCategory(ev.category); setEvStatus(ev.status);
     } else {
       setEditingEventId(null);
       setEvTitle(''); setEvDate(''); setEvStart(''); setEvEnd('');
-      setEvLocation(''); setEvDesc(''); setEvCategory('workshop');
+      setEvLocation(''); setEvDesc(''); setEvCategory('workshop'); setEvStatus('upcoming');
     }
     setShowEventForm(true);
   };
 
-  const handleSaveEvent = () => {
-    if (!evTitle.trim() || !evDate || !evStart || !evEnd) { showToast('Title, date, and times are required.', 'error'); return; }
-    const data = { title: evTitle.trim(), date: evDate, startTime: evStart, endTime: evEnd, location: evLocation.trim(), description: evDesc.trim(), category: evCategory as any, status: 'upcoming' as const, speaker: profile.fullName };
-    if (editingEventId) {
-      updateEvent(editingEventId, data);
-      showToast('Event updated.', 'success');
-    } else {
-      createEvent(data);
-      showToast('Event created.', 'success');
+  const handleSaveEvent = async () => {
+    if (!evTitle.trim() || !evDate || !evStart) { showToast('Title, date, and start time are required.', 'error'); return; }
+    const data = {
+      title: evTitle.trim(),
+      date: evDate,
+      startTime: evStart,
+      endTime: evEnd.trim(),
+      location: evLocation.trim(),
+      description: evDesc.trim(),
+      category: evCategory,
+      status: evStatus,
+      speaker: profile.fullName,
+    };
+    try {
+      if (editingEventId) {
+        await updateEvent(editingEventId, data);
+        showToast('Event updated.', 'success');
+      } else {
+        await createEvent(data);
+        showToast('Event created.', 'success');
+      }
+      setShowEventForm(false);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to save the event.';
+      showToast(message, 'error');
     }
-    setShowEventForm(false);
   };
 
   const handleDeleteEvent = (eventId: string) => {
     Alert.alert('Delete Event', 'Remove this event?', [
       { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: () => { deleteEvent(eventId); showToast('Event deleted.', 'info'); } },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteEvent(eventId);
+            showToast('Event deleted.', 'info');
+          } catch (error) {
+            const message = error instanceof Error ? error.message : 'Failed to delete the event.';
+            showToast(message, 'error');
+          }
+        },
+      },
     ]);
   };
 
   // ── Profile save ──
   const handleSaveProfile = async () => {
     setProfSaving(true);
-    updateProfile({
-      fullName: profName.trim(),
-      title: profTitle.trim(),
-      shortBio: profShortBio.trim(),
-      longBio: profLongBio.trim(),
-      qualifications: profQuals.split('\n').map(q => q.trim()).filter(Boolean),
-      services: profServices.split('\n').map(s => s.trim()).filter(Boolean),
-    });
-    setProfSaving(false);
-    showToast('Profile updated.', 'success');
+    try {
+      await updateProfile({
+        fullName: profName.trim(),
+        title: profTitle.trim(),
+        shortBio: profShortBio.trim(),
+        longBio: profLongBio.trim(),
+        qualifications: profQuals.split('\n').map(q => q.trim()).filter(Boolean),
+        services: profServices.split('\n').map(s => s.trim()).filter(Boolean),
+      });
+      showToast('Profile updated.', 'success');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to update the profile.';
+      showToast(message, 'error');
+    } finally {
+      setProfSaving(false);
+    }
   };
 
   // ── PDF save ──
-  const handleSavePdfs = () => {
-    if (pdfs[0]) updatePdf(pdfs[0].id, { title: pdf1Title.trim(), description: pdf1Desc.trim(), fileUrl: pdf1Url.trim() });
-    if (pdfs[1]) updatePdf(pdfs[1].id, { title: pdf2Title.trim(), description: pdf2Desc.trim(), fileUrl: pdf2Url.trim() });
-    showToast('Documents updated.', 'success');
+  const handleSavePdfs = async () => {
+    try {
+      const current = [...pdfs].sort((a, b) => a.order - b.order);
+      const nextPdfs: PDFDocument[] = [...current];
+
+      const upsertAt = (index: number, title: string, description: string, fileUrl: string) => {
+        const existing = current[index];
+        nextPdfs[index] = {
+          id: existing?.id ?? `pdf-${index + 1}`,
+          title: title.trim(),
+          description: description.trim(),
+          fileUrl: fileUrl.trim(),
+          storagePath: existing?.storagePath,
+          fileSize: existing?.fileSize,
+          updatedAt: new Date().toISOString(),
+          order: index + 1,
+        };
+      };
+
+      upsertAt(0, pdf1Title, pdf1Desc, pdf1Url);
+      upsertAt(1, pdf2Title, pdf2Desc, pdf2Url);
+
+      for (let index = 2; index < nextPdfs.length; index += 1) {
+        nextPdfs[index] = { ...nextPdfs[index], order: index + 1 };
+      }
+
+      await savePdfs(nextPdfs);
+      showToast('Documents updated.', 'success');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to update the documents.';
+      showToast(message, 'error');
+    }
   };
 
   // ── Contact save ──
-  const handleSaveContact = () => {
-    updateContact({ phone: ctPhone.trim(), email: ctEmail.trim(), whatsapp: ctWhatsapp.trim() || undefined, address: ctAddress.trim(), website: ctWebsite.trim() || undefined, mapUrl: ctMapUrl.trim() || undefined });
-    showToast('Contact details updated.', 'success');
+  const handleSaveContact = async () => {
+    try {
+      await updateContact({ phone: ctPhone.trim(), email: ctEmail.trim(), whatsapp: ctWhatsapp.trim() || undefined, address: ctAddress.trim(), website: ctWebsite.trim() || undefined, mapUrl: ctMapUrl.trim() || undefined });
+      showToast('Contact details updated.', 'success');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to update the contact details.';
+      showToast(message, 'error');
+    }
   };
 
   // ── Send notification ──
   const handleSendNotification = async () => {
     if (!notifTitle.trim() || !notifBody.trim()) { showToast('Title and message are required.', 'error'); return; }
     setNotifSending(true);
-    sendNotification({ title: notifTitle.trim(), body: notifBody.trim(), type: 'general' });
-    setNotifTitle(''); setNotifBody('');
-    setNotifSending(false);
-    showToast('Notification sent to all users.', 'success');
+    try {
+      await sendNotification({ title: notifTitle.trim(), body: notifBody.trim(), type: 'general' });
+      setNotifTitle(''); setNotifBody('');
+      showToast('Notification sent to all users.', 'success');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to send the notification.';
+      showToast(message, 'error');
+    } finally {
+      setNotifSending(false);
+    }
   };
 
   return (
@@ -433,9 +587,61 @@ export default function AdminScreen() {
                     <TextField label="Date (YYYY-MM-DD)" value={evDate} onChangeText={setEvDate} placeholder="2026-04-20" keyboardType="numbers-and-punctuation" />
                     <View style={styles.row2}>
                       <View style={styles.flex1}><TextField label="Start Time" value={evStart} onChangeText={setEvStart} placeholder="10:00" keyboardType="numbers-and-punctuation" /></View>
-                      <View style={styles.flex1}><TextField label="End Time" value={evEnd} onChangeText={setEvEnd} placeholder="12:00" keyboardType="numbers-and-punctuation" /></View>
+                      <View style={styles.flex1}><TextField label="End Time" value={evEnd} onChangeText={setEvEnd} placeholder="Optional" keyboardType="numbers-and-punctuation" /></View>
                     </View>
                     <TextField label="Location" value={evLocation} onChangeText={setEvLocation} placeholder="Online — Zoom" />
+                    <View style={styles.optionGroup}>
+                      <Text style={[styles.fieldLabel, { color: colors.muted }]}>Category</Text>
+                      <View style={styles.optionRow}>
+                        {EVENT_CATEGORY_OPTIONS.map(option => {
+                          const active = evCategory === option;
+                          return (
+                            <Pressable
+                              key={option}
+                              onPress={() => setEvCategory(option)}
+                              style={({ pressed }) => [
+                                styles.optionChip,
+                                {
+                                  backgroundColor: active ? colors.primary : colors.background,
+                                  borderColor: active ? colors.primary : colors.border,
+                                },
+                                pressed && { opacity: 0.7 },
+                              ]}
+                            >
+                              <Text style={{ color: active ? colors.onPrimary : colors.foreground, fontSize: fs(12), fontWeight: '600' }}>
+                                {option}
+                              </Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    </View>
+                    <View style={styles.optionGroup}>
+                      <Text style={[styles.fieldLabel, { color: colors.muted }]}>Status</Text>
+                      <View style={styles.optionRow}>
+                        {EVENT_STATUS_OPTIONS.map(option => {
+                          const active = evStatus === option;
+                          return (
+                            <Pressable
+                              key={option}
+                              onPress={() => setEvStatus(option)}
+                              style={({ pressed }) => [
+                                styles.optionChip,
+                                {
+                                  backgroundColor: active ? colors.primary : colors.background,
+                                  borderColor: active ? colors.primary : colors.border,
+                                },
+                                pressed && { opacity: 0.7 },
+                              ]}
+                            >
+                              <Text style={{ color: active ? colors.onPrimary : colors.foreground, fontSize: fs(12), fontWeight: '600' }}>
+                                {option}
+                              </Text>
+                            </Pressable>
+                          );
+                        })}
+                      </View>
+                    </View>
                     <View style={styles.textAreaWrap}>
                       <Text style={[styles.fieldLabel, { color: colors.muted }]}>Description</Text>
                       <TextInput value={evDesc} onChangeText={setEvDesc} placeholder="Event description…" placeholderTextColor={colors.muted} multiline style={[styles.textArea, { color: colors.foreground, borderColor: colors.border, backgroundColor: colors.background }]} />
@@ -459,7 +665,7 @@ export default function AdminScreen() {
                         <Pressable style={styles.eventInfo} onPress={() => router.push(`/event/${event.id}` as any)}>
                           <Text style={[styles.eventTitle, { color: colors.foreground }]}>{event.title}</Text>
                           <Text style={[styles.eventDate, { color: colors.muted }]}>{dayjs(event.date).format('MMM D, YYYY')} · {event.startTime}</Text>
-                          <Text style={[styles.eventCat, { color: colors.primary }]}>{event.category}</Text>
+                          <Text style={[styles.eventCat, { color: colors.primary }]}>{event.categoryLabel ?? event.category}</Text>
                         </Pressable>
                         <View style={styles.eventActions}>
                           <Pressable onPress={() => openEventForm(event.id)} style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.6 }]}>
@@ -593,6 +799,9 @@ const styles = StyleSheet.create({
   row2: { flexDirection: 'row', gap: 12 },
   flex1: { flex: 1 },
   fieldLabel: { fontSize: 13, fontWeight: '500', marginBottom: 6 },
+  optionGroup: { gap: 8 },
+  optionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  optionChip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
   textAreaWrap: { gap: 0 },
   textArea: { borderWidth: 1, borderRadius: 10, padding: 12, fontSize: 14, lineHeight: 20, minHeight: 80, textAlignVertical: 'top' },
   saveRow: { marginTop: 4 },

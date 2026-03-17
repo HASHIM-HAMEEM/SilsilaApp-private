@@ -17,8 +17,9 @@ import {
   type User as FirebaseUser,
   type Unsubscribe,
 } from 'firebase/auth';
+import { Platform } from 'react-native';
 import { auth } from './firebase';
-import { getUser, createUser } from './firestore';
+import { getUser, createUser, setUser } from './firestore';
 import type { User } from '@/types';
 
 // ─── Admin email — auto-assigned admin role ───────────────────────────────────
@@ -143,6 +144,10 @@ export async function signInWithGoogleCredential(
 
 // ─── Google Sign-In (via Firebase signInWithPopup — web & Expo Go) ────────────
 export async function signInWithGooglePopup(): Promise<{ success: boolean; user?: User; error?: string }> {
+  if (Platform.OS !== 'web') {
+    return { success: false, error: 'Google sign-in is currently available on web only.' };
+  }
+
   try {
     const provider = new GoogleAuthProvider();
     provider.addScope('email');
@@ -162,6 +167,36 @@ export async function signInWithGooglePopup(): Promise<{ success: boolean; user?
 // ─── Sign Out ─────────────────────────────────────────────────────────────────
 export async function signOut(): Promise<void> {
   await firebaseSignOut(auth);
+}
+
+export async function saveUserProfile(user: User): Promise<User> {
+  const currentUser = auth.currentUser;
+
+  if (!currentUser || currentUser.uid !== user.id) {
+    throw new Error('No authenticated user is available.');
+  }
+
+  const fullName = user.fullName.trim();
+  if (!fullName) {
+    throw new Error('Full name is required.');
+  }
+
+  const nextUser: Omit<User, 'id'> = {
+    role: user.role,
+    fullName,
+    email: user.email,
+    phone: user.phone?.trim() || undefined,
+    avatarUrl: user.avatarUrl,
+    createdAt: user.createdAt,
+    updatedAt: new Date().toISOString(),
+  };
+
+  if (currentUser.displayName !== nextUser.fullName) {
+    await updateFirebaseProfile(currentUser, { displayName: nextUser.fullName });
+  }
+
+  await setUser(user.id, nextUser);
+  return { id: user.id, ...nextUser };
 }
 
 // ─── Auth State Listener ──────────────────────────────────────────────────────

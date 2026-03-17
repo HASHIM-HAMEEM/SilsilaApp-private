@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { ScrollView, View, Text, Switch, Pressable, Linking, StyleSheet, Alert } from 'react-native';
 import { THEME_META, SchemeColors, type ColorScheme } from '@/constants/theme';
 import { useRouter } from 'expo-router';
@@ -7,9 +7,12 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useColors } from '@/hooks/use-colors';
 import { useThemeContext } from '@/lib/theme-provider';
 import { useAuthStore } from '@/lib/store';
+import { useNotificationPreferences } from '@/lib/notification-preferences';
 
 const PRIVACY_URL = 'https://silsilaapp.com/privacy';
 const TERMS_URL   = 'https://silsilaapp.com/terms';
+const DEVELOPER_EMAIL = 'hashimdar141@yahoo.com';
+const DEVELOPER_NAME = 'Hashim Hameem';
 
 function SwitchRow({
   label, subtitle, value, onChange, colors,
@@ -70,10 +73,7 @@ export default function SettingsScreen() {
   const colors = useColors();
   const { colorScheme: scheme, setColorScheme } = useThemeContext();
   const { user } = useAuthStore();
-
-  const [notifBooking, setNotifBooking] = useState(true);
-  const [notifEvents,  setNotifEvents]  = useState(true);
-  const [notifGeneral, setNotifGeneral] = useState(false);
+  const { preferences, updatePreferences } = useNotificationPreferences();
 
   const THEMES: ColorScheme[] = ['light', 'dark', 'desert', 'midnight'];
 
@@ -152,24 +152,24 @@ export default function SettingsScreen() {
             <SwitchRow
               label="Booking Updates"
               subtitle="Confirmations, cancellations, and reminders"
-              value={notifBooking}
-              onChange={setNotifBooking}
+              value={preferences.bookingUpdates}
+              onChange={(value) => updatePreferences({ ...preferences, bookingUpdates: value })}
               colors={colors}
             />
             <RowDivider colors={colors} />
             <SwitchRow
               label="Program Events"
               subtitle="Upcoming events and calendar updates"
-              value={notifEvents}
-              onChange={setNotifEvents}
+              value={preferences.programEvents}
+              onChange={(value) => updatePreferences({ ...preferences, programEvents: value })}
               colors={colors}
             />
             <RowDivider colors={colors} />
             <SwitchRow
               label="General Announcements"
               subtitle="News and updates from the admin"
-              value={notifGeneral}
-              onChange={setNotifGeneral}
+              value={preferences.generalAnnouncements}
+              onChange={(value) => updatePreferences({ ...preferences, generalAnnouncements: value })}
               colors={colors}
             />
           </View>
@@ -208,6 +208,20 @@ export default function SettingsScreen() {
                 <InfoRow label="Signed in as" value={user.email} colors={colors} />
               </>
             )}
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={[styles.sectionLabel, { color: colors.muted }]}>DEVELOPER</Text>
+          <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <InfoRow label="Name" value={DEVELOPER_NAME} colors={colors} />
+            <RowDivider colors={colors} />
+            <LinkRow
+              icon="envelope.fill"
+              label={DEVELOPER_EMAIL}
+              onPress={() => openLink(`mailto:${DEVELOPER_EMAIL}`, 'Developer Email')}
+              colors={colors}
+            />
           </View>
         </View>
 

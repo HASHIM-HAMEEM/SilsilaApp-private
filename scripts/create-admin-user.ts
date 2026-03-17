@@ -6,20 +6,10 @@
  *
  * Usage: npx tsx scripts/create-admin-user.ts
  */
-import { initializeApp, cert } from 'firebase-admin/app';
-import { getAuth } from 'firebase-admin/auth';
-import { getFirestore } from 'firebase-admin/firestore';
-import { readFileSync } from 'fs';
-import { join, dirname } from 'path';
-import { fileURLToPath } from 'url';
+import { getAdminAuth, getAdminFirestore } from '../server/firebase-admin';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const keyPath = join(__dirname, '../server/firebase-admin-key.json');
-const serviceAccount = JSON.parse(readFileSync(keyPath, 'utf-8'));
-
-const app = initializeApp({ credential: cert(serviceAccount) });
-const auth = getAuth(app);
-const db = getFirestore(app);
+const auth = getAdminAuth();
+const db = getAdminFirestore();
 
 const now = new Date().toISOString();
 
@@ -67,17 +57,21 @@ async function createOrUpdateUser(userData: (typeof USERS)[0]) {
   await auth.setCustomUserClaims(uid, { role });
 
   // Write user document to Firestore
-  await db.collection('users').doc(uid).set(
-    {
-      uid,
-      email,
-      displayName,
-      role,
-      createdAt: now,
-      updatedAt: now,
-    },
-    { merge: true },
-  );
+  const userRef = db.collection('users').doc(uid);
+  const existingSnap = await userRef.get();
+  const existingData = existingSnap.data() ?? {};
+
+  const userDoc = {
+    role,
+    fullName: displayName,
+    email,
+    ...(existingData.phone ? { phone: existingData.phone } : {}),
+    ...(existingData.avatarUrl ? { avatarUrl: existingData.avatarUrl } : {}),
+    createdAt: existingData.createdAt ?? now,
+    updatedAt: now,
+  };
+
+  await userRef.set(userDoc);
 
   console.log(`  ✅ Role '${role}' set for ${email}`);
   return uid;

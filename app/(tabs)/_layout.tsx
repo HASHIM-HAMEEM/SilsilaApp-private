@@ -6,6 +6,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useColors } from '@/hooks/use-colors';
 import { useResponsive } from '@/hooks/use-responsive';
 import { useAuthStore, useAppDataStore } from '@/lib/store';
+import { allowsNotification, useNotificationPreferences } from '@/lib/notification-preferences';
 
 function TabBarIcon({ name, color, size = 24 }: { name: any; color: string; size?: number }) {
   return <IconSymbol name={name} size={size} color={color} />;
@@ -14,8 +15,11 @@ function TabBarIcon({ name, color, size = 24 }: { name: any; color: string; size
 /** Account tab icon — shows unread notification badge for regular users */
 function AccountIcon({ color }: { color: string }) {
   const { user } = useAuthStore();
-  const { getUnreadCount } = useAppDataStore();
-  const unread = user ? getUnreadCount(user.id) : 0;
+  const { notifications } = useAppDataStore();
+  const { preferences } = useNotificationPreferences();
+  const unread = user
+    ? notifications.filter(n => n.userId === user.id && !n.isRead && allowsNotification(n.type, preferences)).length
+    : 0;
   const colors = useColors();
   return (
     <View>

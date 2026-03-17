@@ -32,6 +32,8 @@ export function EventCard({ event, onPress, compact }: EventCardProps) {
   const { fs } = useResponsive();
   const catColor = CATEGORY_COLORS[event.category] ?? colors.primary;
   const dateStr = dayjs(event.date).format('ddd, MMM D');
+  const categoryLabel = event.categoryLabel ?? CATEGORY_LABELS[event.category] ?? event.category;
+  const timeLabel = event.endTime ? `${event.startTime} – ${event.endTime}` : event.startTime;
 
   return (
     <Pressable
@@ -55,7 +57,7 @@ export function EventCard({ event, onPress, compact }: EventCardProps) {
         <View style={styles.metaRow}>
           <View style={[styles.catPill, { backgroundColor: `${catColor}14` }]}>
             <Text style={[styles.catText, { color: catColor, fontSize: fs(11) }]}>
-              {CATEGORY_LABELS[event.category] ?? event.category}
+              {categoryLabel}
             </Text>
           </View>
           <Text style={[styles.dateText, { color: colors.muted, fontSize: fs(12) }]}>{dateStr}</Text>
@@ -67,7 +69,7 @@ export function EventCard({ event, onPress, compact }: EventCardProps) {
             <View style={styles.detailRow}>
               <IconSymbol name="clock" size={fs(12)} color={colors.muted} />
               <Text style={[styles.detailText, { color: colors.muted, fontSize: fs(12) }]}>
-                {event.startTime} – {event.endTime}
+                {timeLabel}
               </Text>
             </View>
             <View style={styles.detailRow}>

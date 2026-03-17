@@ -35,6 +35,10 @@ export default function EventDetailScreen() {
   }
 
   const catColor = CATEGORY_COLORS[event.category] ?? colors.primary;
+  const categoryLabel =
+    event.categoryLabel ??
+    `${event.category.charAt(0).toUpperCase()}${event.category.slice(1)}`;
+  const timeLabel = event.endTime ? `${event.startTime} – ${event.endTime}` : event.startTime;
 
   return (
     <ScreenContainer>
@@ -44,7 +48,7 @@ export default function EventDetailScreen() {
         <View style={styles.header}>
           <View style={[styles.catBadge, { backgroundColor: `${catColor}15` }]}>
             <Text style={[styles.catText, { color: catColor }]}>
-              {event.category.charAt(0).toUpperCase() + event.category.slice(1)}
+              {categoryLabel}
             </Text>
           </View>
           <Text style={[styles.title, { color: colors.foreground }]}>{event.title}</Text>
@@ -54,7 +58,7 @@ export default function EventDetailScreen() {
         <View style={[styles.detailsCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <DetailItem label="Date" value={dayjs(event.date).format('dddd, MMMM D, YYYY')} />
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
-          <DetailItem label="Time" value={`${event.startTime} – ${event.endTime}`} />
+          <DetailItem label="Time" value={timeLabel} />
           <View style={[styles.divider, { backgroundColor: colors.border }]} />
           <DetailItem label="Location" value={event.location} />
           {event.speaker && (

@@ -72,7 +72,7 @@ export default function ContactScreen() {
           <View style={[styles.pageHead, { paddingHorizontal: hPad }]}>
             <Text style={[styles.pageTitle, { color: colors.foreground, fontSize: fs(28) }]}>Contact</Text>
             <Text style={[styles.pageSubtitle, { color: colors.muted, fontSize: fs(15), lineHeight: fs(22) }]}>
-              Get in touch — we're happy to help.
+              Get in touch — we&apos;re happy to help.
             </Text>
           </View>
 

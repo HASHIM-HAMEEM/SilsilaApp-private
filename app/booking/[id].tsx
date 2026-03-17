@@ -54,59 +54,72 @@ export default function BookingDetailScreen() {
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Approve',
-        onPress: () => {
+        onPress: async () => {
           setApproving(true);
-          approveBooking(booking.id);
-          // Auto-notify the user
-          sendNotificationToUser(booking.userId, {
-            title: 'Mulaqat Approved',
-            body: `Your Mulaqat on ${slotDateStr} at ${slotTimeStr} has been approved. Jazakallah Khair.`,
-            type: 'booking_approved',
-          });
-          showToast('Booking approved and user notified.', 'success');
-          setApproving(false);
-          router.back();
+          try {
+            await approveBooking(booking.id);
+            await sendNotificationToUser(booking.userId, {
+              title: 'Mulaqat Approved',
+              body: `Your Mulaqat on ${slotDateStr} at ${slotTimeStr} has been approved. Jazakallah Khair.`,
+              type: 'booking_approved',
+            });
+            showToast('Booking approved and user notified.', 'success');
+            router.back();
+          } catch (error) {
+            const message = error instanceof Error ? error.message : 'Failed to approve the booking.';
+            showToast(message, 'error');
+          } finally {
+            setApproving(false);
+          }
         },
       },
     ]);
   };
 
   // ── Admin: Reject ───────────────────────────────────────────────────────────
-  const handleReject = () => {
+  const handleReject = async () => {
     if (!rejectNote.trim()) {
       showToast('Please provide a rejection reason.', 'error');
       return;
     }
-    rejectBooking(booking.id, rejectNote.trim());
-    // Auto-notify the user
-    sendNotificationToUser(booking.userId, {
-      title: 'Mulaqat Request Declined',
-      body: `Your Mulaqat request has been declined. Reason: ${rejectNote.trim()}`,
-      type: 'booking_rejected',
-    });
-    showToast('Booking rejected and user notified.', 'info');
-    setShowRejectForm(false);
-    setRejectNote('');
-    router.back();
+    try {
+      await rejectBooking(booking.id, rejectNote.trim());
+      await sendNotificationToUser(booking.userId, {
+        title: 'Mulaqat Request Declined',
+        body: `Your Mulaqat request has been declined. Reason: ${rejectNote.trim()}`,
+        type: 'booking_rejected',
+      });
+      showToast('Booking rejected and user notified.', 'info');
+      setShowRejectForm(false);
+      setRejectNote('');
+      router.back();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to reject the booking.';
+      showToast(message, 'error');
+    }
   };
 
   // ── Admin: Cancel ───────────────────────────────────────────────────────────
-  const handleAdminCancel = () => {
+  const handleAdminCancel = async () => {
     if (!cancelNote.trim()) {
       showToast('Please provide a cancellation reason.', 'error');
       return;
     }
-    cancelBooking(booking.id, 'admin', cancelNote.trim());
-    // Auto-notify the user
-    sendNotificationToUser(booking.userId, {
-      title: 'Mulaqat Cancelled',
-      body: `Your Mulaqat on ${slotDateStr} has been cancelled by admin. Note: ${cancelNote.trim()}`,
-      type: 'booking_cancelled',
-    });
-    showToast('Booking cancelled and user notified.', 'info');
-    setShowCancelForm(false);
-    setCancelNote('');
-    router.back();
+    try {
+      await cancelBooking(booking.id, 'admin', cancelNote.trim());
+      await sendNotificationToUser(booking.userId, {
+        title: 'Mulaqat Cancelled',
+        body: `Your Mulaqat on ${slotDateStr} has been cancelled by admin. Note: ${cancelNote.trim()}`,
+        type: 'booking_cancelled',
+      });
+      showToast('Booking cancelled and user notified.', 'info');
+      setShowCancelForm(false);
+      setCancelNote('');
+      router.back();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to cancel the booking.';
+      showToast(message, 'error');
+    }
   };
 
   // ── User: Cancel ────────────────────────────────────────────────────────────
@@ -119,11 +132,18 @@ export default function BookingDetailScreen() {
         {
           text: 'Cancel Booking',
           style: 'destructive',
-          onPress: () => {
+          onPress: async () => {
             setCanceling(true);
-            cancelBooking(booking.id, 'user');
-            showToast('Booking cancelled.', 'info');
-            router.back();
+            try {
+              await cancelBooking(booking.id, 'user');
+              showToast('Booking cancelled.', 'info');
+              router.back();
+            } catch (error) {
+              const message = error instanceof Error ? error.message : 'Failed to cancel the booking.';
+              showToast(message, 'error');
+            } finally {
+              setCanceling(false);
+            }
           },
         },
       ]

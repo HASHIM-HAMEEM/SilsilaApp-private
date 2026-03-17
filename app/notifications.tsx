@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useColors } from '@/hooks/use-colors';
 import { useAuthStore, useAppDataStore } from '@/lib/store';
+import { allowsNotification, useNotificationPreferences } from '@/lib/notification-preferences';
 import type { AppNotification } from '@/types';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
@@ -29,20 +30,31 @@ export default function NotificationsScreen() {
   const router = useRouter();
   const colors = useColors();
   const { user } = useAuthStore();
-  const { notifications, markNotificationRead, getUnreadCount } = useAppDataStore();
+  const { notifications, markNotificationRead } = useAppDataStore();
+  const { preferences } = useNotificationPreferences();
   const { hPad, fs, isTablet, contentWidth, width } = useResponsive();
   const innerWidth = isTablet ? Math.min(contentWidth, width) : width;
 
   const userNotifications = user
     ? [...notifications]
         .filter(n => n.userId === user.id)
+        .filter(n => allowsNotification(n.type, preferences))
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     : [];
 
-  const unread = user ? getUnreadCount(user.id) : 0;
+  const unread = userNotifications.filter(n => !n.isRead).length;
 
-  const markAllRead = () => {
-    userNotifications.filter(n => !n.isRead).forEach(n => markNotificationRead(n.id));
+  const handleMarkRead = async (notificationId: string) => {
+    try {
+      await markNotificationRead(notificationId);
+    } catch {
+      // The listener will eventually re-sync state; avoid interrupting navigation with alerts.
+    }
+  };
+
+  const markAllRead = async () => {
+    const unreadNotifications = userNotifications.filter(n => !n.isRead);
+    await Promise.all(unreadNotifications.map(n => markNotificationRead(n.id)));
   };
 
   const renderItem = ({ item }: { item: AppNotification }) => {
@@ -50,7 +62,9 @@ export default function NotificationsScreen() {
     const iconColor = colors[def.colorKey];
     return (
       <Pressable
-        onPress={() => markNotificationRead(item.id)}
+        onPress={() => {
+          void handleMarkRead(item.id);
+        }}
         style={({ pressed }) => [
           styles.row,
           !item.isRead && { backgroundColor: colors.surface },
@@ -96,7 +110,9 @@ export default function NotificationsScreen() {
         <View style={styles.headerRight}>
           {unread > 0 && (
             <Pressable
-              onPress={markAllRead}
+              onPress={() => {
+                void markAllRead();
+              }}
               style={({ pressed }) => [styles.markAllBtn, pressed && { opacity: 0.6 }]}
             >
               <Text style={[styles.markAllText, { color: colors.primary, fontSize: fs(14) }]}>Mark all read</Text>

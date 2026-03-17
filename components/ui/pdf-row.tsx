@@ -11,6 +11,10 @@ interface PDFRowProps {
   onPress: () => void;
 }
 
+function hasArabicScript(value: string): boolean {
+  return /[\u0600-\u06FF]/.test(value);
+}
+
 function formatFileSize(bytes?: number): string {
   if (!bytes) return '';
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
@@ -21,6 +25,8 @@ export function PDFRow({ pdf, onPress }: PDFRowProps) {
   const colors = useColors();
   const { fs } = useResponsive();
   const size = formatFileSize(pdf.fileSize);
+  const titleIsArabic = hasArabicScript(pdf.title);
+  const descIsArabic = hasArabicScript(pdf.description);
 
   return (
     <Pressable
@@ -38,11 +44,36 @@ export function PDFRow({ pdf, onPress }: PDFRowProps) {
 
       {/* Content */}
       <View style={styles.content}>
-        <Text style={[styles.title, { color: colors.foreground, fontSize: fs(15) }]} numberOfLines={1}>
+        <Text
+          style={[
+            styles.title,
+            {
+              color: colors.foreground,
+              fontSize: fs(15),
+              textAlign: titleIsArabic ? 'right' : 'left',
+              writingDirection: titleIsArabic ? 'rtl' : 'ltr',
+              lineHeight: titleIsArabic ? fs(24) : fs(20),
+            },
+          ]}
+          numberOfLines={2}
+        >
           {pdf.title}
         </Text>
         {pdf.description ? (
-          <Text style={[styles.desc, { color: colors.muted, fontSize: fs(13) }]} numberOfLines={2}>
+          <Text
+            style={[
+              styles.desc,
+              {
+                color: titleIsArabic || descIsArabic ? colors.foreground : colors.muted,
+                fontSize: fs(13),
+                textAlign: descIsArabic ? 'right' : 'left',
+                writingDirection: descIsArabic ? 'rtl' : 'ltr',
+                opacity: titleIsArabic || descIsArabic ? 0.82 : 1,
+                lineHeight: descIsArabic ? fs(24) : fs(18),
+              },
+            ]}
+            numberOfLines={3}
+          >
             {pdf.description}
           </Text>
         ) : null}

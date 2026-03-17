@@ -53,7 +53,7 @@ function RowDivider({ colors }: { colors: ReturnType<typeof useColors> }) {
 export default function AccountScreen() {
   const router = useRouter();
   const colors = useColors();
-  const { user, isAuthenticated, signOut } = useAuthStore();
+  const { user, isAuthenticated, signOut, updateCurrentUser } = useAuthStore();
   const { showToast } = useToast();
   const { hPad, fs, isTablet, contentWidth, width } = useResponsive();
   const innerWidth = isTablet ? Math.min(contentWidth, width) : width;
@@ -75,12 +75,17 @@ export default function AccountScreen() {
   const handleSaveProfile = async () => {
     if (!editName.trim()) { setEditNameError('Full name is required.'); return; }
     setSaving(true);
-    const AsyncStorage = (await import('@react-native-async-storage/async-storage')).default;
-    const updated = { ...user!, fullName: editName.trim(), phone: editPhone.trim() || undefined, updatedAt: new Date().toISOString() };
-    await AsyncStorage.setItem('pp_user', JSON.stringify(updated));
-    const { useAuthStore: store } = await import('@/lib/store');
-    await store.getState().loadSession();
+    const result = await updateCurrentUser({
+      fullName: editName,
+      phone: editPhone,
+    });
     setSaving(false);
+
+    if (!result.success) {
+      showToast(result.error ?? 'Failed to update your profile.', 'error');
+      return;
+    }
+
     setShowEditProfile(false);
     showToast('Profile updated.', 'success');
   };

@@ -6,30 +6,47 @@ import {
   TouchableOpacity,
   StyleSheet,
   FlatList,
+  Pressable,
 } from 'react-native';
+import { useRouter } from 'expo-router';
 import { ScreenContainer } from '@/components/screen-container';
 import { useColors } from '@/hooks/use-colors';
 import { useResponsive } from '@/hooks/use-responsive';
+import { useAppDataStore } from '@/lib/store';
+import { getBundledPdfs } from '@/lib/bundled-pdfs';
 import {
   SILSILA_CHAIN,
   SHAJRA_INTRO,
   FATIHA_INSTRUCTIONS,
   DAROOD_GHAWTHIYYA,
   PANCH_GANJ,
+  ZIKR_NAFIYYA_ITHBAT,
+  TARKIB_ZIKR_JAHAR,
+  WAZIFA_HAJAT,
+  WAZIFA_HISAAR,
+  SHAB_WAZIFA,
+  SURAH_SCHEDULE,
+  TASAWWUR_SHEIKH,
+  MUNAJAT,
+  YAAD_DAHANI,
+  FAZILAT_DAROOD,
   FATIHA_METHOD,
   ZARURI_HIDAYAT,
   SHAJRA_POEM,
   URS_DATES,
 } from '@/lib/shajra-content';
+import { SHAJRA_SCAN_PDF_ID, SHAJRA_TEXT_PDF_ID } from '@/lib/shajra-documents';
 
-type TabKey = 'silsila' | 'fatiha' | 'poem' | 'urs' | 'method';
+type TabKey = 'silsila' | 'fatiha' | 'zikr' | 'wazaif' | 'guidance' | 'poem' | 'urs';
 
 const TABS: { key: TabKey; labelAr: string; labelEn: string }[] = [
   { key: 'silsila', labelAr: 'سلسلہ', labelEn: 'Silsila' },
   { key: 'fatiha', labelAr: 'فاتحہ', labelEn: 'Fatiha' },
+  { key: 'zikr', labelAr: 'اذکار', labelEn: 'Zikr' },
+  { key: 'wazaif', labelAr: 'وظائف', labelEn: 'Wazaif' },
+  { key: 'guidance', labelAr: 'ہدایت', labelEn: 'Guidance' },
   { key: 'poem', labelAr: 'قصیدہ', labelEn: 'Poem' },
   { key: 'urs', labelAr: 'عرس', labelEn: 'Urs Dates' },
-  { key: 'method', labelAr: 'طریقہ', labelEn: 'Method' },
 ];
 
 // ─── Chain Link Component ─────────────────────────────────────────────────────
@@ -169,8 +186,10 @@ function ChainLink({
 
 // ─── Main Screen ──────────────────────────────────────────────────────────────
 export default function ShajraScreen() {
+  const router = useRouter();
   const colors = useColors();
   const { fs, hPad, isTablet } = useResponsive();
+  const { pdfs } = useAppDataStore();
   const [activeTab, setActiveTab] = useState<TabKey>('silsila');
 
   const maxWidth = isTablet ? 680 : undefined;
@@ -359,7 +378,21 @@ export default function ShajraScreen() {
       borderRadius: 5,
     },
     legendText: { fontSize: fs(11), color: colors.muted },
+    sourceRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 16 },
+    sourceButton: {
+      borderRadius: 999,
+      borderWidth: 1,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+    },
+    sourceButtonText: { fontSize: fs(12), color: colors.foreground, fontWeight: '600' },
   });
+
+  const sourcePdfs = getBundledPdfs(pdfs).filter(
+    pdf => pdf.id === SHAJRA_SCAN_PDF_ID || pdf.id === SHAJRA_TEXT_PDF_ID
+  );
 
   // ─── Tab Renderers ─────────────────────────────────────────────────────────
 
@@ -375,6 +408,27 @@ export default function ShajraScreen() {
           <View style={s.infoBox}>
             <Text style={s.infoText}>{SHAJRA_INTRO.description}</Text>
           </View>
+          <View style={s.goldBox}>
+            <Text style={s.goldText}>
+              This text version is sourced from the provided “Shajra Tayyiba — Dawoodi” PDF. The scanned “SHAJRA DAWOODI SAHAB” PDF is also available below for reference.
+            </Text>
+          </View>
+          {sourcePdfs.length > 0 && (
+            <>
+              <Text style={[s.sectionTitleEn, { marginBottom: 10 }]}>Source PDFs</Text>
+              <View style={s.sourceRow}>
+                {sourcePdfs.map(pdf => (
+                  <Pressable
+                    key={pdf.id}
+                    onPress={() => router.push(`/pdf-viewer?id=${pdf.id}` as any)}
+                    style={({ pressed }) => [s.sourceButton, pressed && { opacity: 0.7 }]}
+                  >
+                    <Text style={s.sourceButtonText}>{pdf.title}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </>
+          )}
           {/* Legend */}
           <View style={s.legendRow}>
             <View style={s.legendItem}>
@@ -474,30 +528,127 @@ export default function ShajraScreen() {
     </ScrollView>
   );
 
-  const renderUrs = () => (
+  const renderZikr = () => (
     <ScrollView contentContainerStyle={s.inner}>
-      <Text style={s.sectionTitle}>عرس مبارک</Text>
-      <Text style={s.sectionTitleEn}>Annual Urs Dates — Dates of Remembrance</Text>
+      <Text style={s.sectionTitle}>{ZIKR_NAFIYYA_ITHBAT.title}</Text>
+      <Text style={s.sectionTitleEn}>{ZIKR_NAFIYYA_ITHBAT.titleEn}</Text>
       <View style={s.infoBox}>
-        <Text style={s.infoText}>
-          These are the annual Urs (death anniversaries) of the Mashaikh of the Silsila. Recite Fatiha and send Darood on these blessed days.
-        </Text>
+        <Text style={s.infoText}>{ZIKR_NAFIYYA_ITHBAT.instruction}</Text>
       </View>
-      {URS_DATES.map((urs, i) => (
-        <View key={i} style={s.ursCard}>
-          <View style={s.ursMonth}>
-            <Text style={s.ursMonthText}>{urs.date.split(' ').slice(0, 2).join('\n')}</Text>
+      {ZIKR_NAFIYYA_ITHBAT.items.map((item, i) => (
+        <View key={i} style={s.card}>
+          <Text style={s.arabic}>{item.arabic}</Text>
+          <Text style={{ fontSize: fs(13), color: colors.primary, fontStyle: 'italic', marginTop: 6 }}>
+            {item.transliteration}
+          </Text>
+          <Text style={[s.urdu, { marginTop: 8 }]}>{item.urdu}</Text>
+          <Text style={[s.english, { marginTop: 4 }]}>{item.english}</Text>
+          <View style={s.infoBox}>
+            <Text style={s.infoText}>{item.count}</Text>
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={s.ursName}>{urs.name}</Text>
-            <Text style={s.ursDate}>{urs.date}</Text>
+        </View>
+      ))}
+
+      <Text style={[s.sectionTitle, { marginTop: 10 }]}>{TARKIB_ZIKR_JAHAR.title}</Text>
+      <Text style={s.sectionTitleEn}>{TARKIB_ZIKR_JAHAR.titleEn}</Text>
+      {TARKIB_ZIKR_JAHAR.steps.map((step) => (
+        <View key={step.step} style={s.card}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+            <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: colors.primary + '20', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontSize: fs(11), color: colors.primary, fontWeight: '700' }}>{step.step}</Text>
+            </View>
+            <Text style={{ fontSize: fs(14), fontWeight: '700', color: colors.foreground, flex: 1 }}>
+              Step {step.step}
+            </Text>
+          </View>
+          <Text style={s.urdu}>{step.urdu}</Text>
+          {step.arabic ? (
+            <>
+              <View style={s.divider} />
+              <Text style={s.arabic}>{step.arabic}</Text>
+            </>
+          ) : null}
+          <Text style={[s.english, { marginTop: 8 }]}>{step.english}</Text>
+          {'transliteration' in step && step.transliteration ? (
+            <Text style={{ fontSize: fs(12), color: colors.primary, fontStyle: 'italic', marginTop: 6 }}>
+              {step.transliteration}
+            </Text>
+          ) : null}
+        </View>
+      ))}
+
+      <Text style={[s.sectionTitle, { marginTop: 10 }]}>سورۃ معمول</Text>
+      <Text style={s.sectionTitleEn}>Daily Surah Schedule</Text>
+      {SURAH_SCHEDULE.map((item, i) => (
+        <View key={i} style={s.card}>
+          <Text style={s.arabic}>{item.surah}</Text>
+          <Text style={[s.english, { marginTop: 8 }]}>{item.english}</Text>
+          <View style={{ gap: 6, marginTop: 10 }}>
+            <Text style={s.infoText}>{item.time}</Text>
+            <Text style={s.goldText}>{item.benefit}</Text>
           </View>
         </View>
       ))}
     </ScrollView>
   );
 
-  const renderMethod = () => (
+  const renderWazaif = () => (
+    <ScrollView contentContainerStyle={s.inner}>
+      <Text style={s.sectionTitle}>{WAZIFA_HAJAT.title}</Text>
+      <Text style={s.sectionTitleEn}>{WAZIFA_HAJAT.titleEn}</Text>
+      {WAZIFA_HAJAT.items.map((item) => (
+        <View key={item.number} style={s.card}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+            <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: colors.primary + '20', alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontSize: fs(11), color: colors.primary, fontWeight: '700' }}>{item.number}</Text>
+            </View>
+            <Text style={{ fontSize: fs(14), fontWeight: '700', color: colors.foreground, flex: 1 }}>
+              {item.title}
+            </Text>
+          </View>
+          <Text style={s.arabic}>{item.arabic}</Text>
+          <Text style={{ fontSize: fs(12), color: colors.primary, fontStyle: 'italic', marginTop: 6 }}>
+            {item.transliteration}
+          </Text>
+          <Text style={[s.urdu, { marginTop: 8 }]}>{item.urdu}</Text>
+          <Text style={[s.english, { marginTop: 6 }]}>{item.english}</Text>
+          <View style={s.infoBox}>
+            <Text style={s.infoText}>{item.count}</Text>
+          </View>
+        </View>
+      ))}
+
+      <Text style={[s.sectionTitle, { marginTop: 10 }]}>{WAZIFA_HISAAR.title}</Text>
+      <Text style={s.sectionTitleEn}>{WAZIFA_HISAAR.titleEn}</Text>
+      <View style={s.card}>
+        <Text style={s.arabic}>{WAZIFA_HISAAR.arabic}</Text>
+        <Text style={{ fontSize: fs(12), color: colors.primary, fontStyle: 'italic', marginTop: 8 }}>
+          {WAZIFA_HISAAR.transliteration}
+        </Text>
+        <View style={s.divider} />
+        <Text style={s.urdu}>{WAZIFA_HISAAR.urdu}</Text>
+        <Text style={[s.english, { marginTop: 8 }]}>{WAZIFA_HISAAR.english}</Text>
+      </View>
+
+      <Text style={[s.sectionTitle, { marginTop: 10 }]}>{SHAB_WAZIFA.title}</Text>
+      <Text style={s.sectionTitleEn}>{SHAB_WAZIFA.titleEn}</Text>
+      {SHAB_WAZIFA.steps.map((step) => (
+        <View key={step.step} style={s.stepRow}>
+          <View style={s.stepNum}><Text style={s.stepNumText}>{step.step}</Text></View>
+          <View style={s.stepContent}>
+            <Text style={s.stepUrdu}>{step.urdu}</Text>
+            {step.arabic ? <Text style={s.stepArabic}>{step.arabic}</Text> : null}
+            <Text style={s.stepEn}>{step.english}</Text>
+          </View>
+        </View>
+      ))}
+      <View style={s.goldBox}>
+        <Text style={s.goldText}>{SHAB_WAZIFA.special}</Text>
+      </View>
+    </ScrollView>
+  );
+
+  const renderGuidance = () => (
     <ScrollView contentContainerStyle={s.inner}>
       <Text style={s.sectionTitle}>{FATIHA_METHOD.title}</Text>
       <Text style={s.sectionTitleEn}>Daily Wird — یومیہ معمول</Text>
@@ -529,6 +680,74 @@ export default function ShajraScreen() {
           <Text style={s.english}>{point.english}</Text>
         </View>
       ))}
+
+      <Text style={[s.sectionTitle, { marginTop: 10 }]}>{FAZILAT_DAROOD.title}</Text>
+      <Text style={s.sectionTitleEn}>{FAZILAT_DAROOD.titleEn}</Text>
+      <View style={s.card}>
+        <Text style={s.urdu}>{FAZILAT_DAROOD.description}</Text>
+        <View style={s.divider} />
+        <Text style={s.urdu}>{FAZILAT_DAROOD.hadith}</Text>
+        <View style={s.divider} />
+        <Text style={s.english}>{FAZILAT_DAROOD.hadithEn}</Text>
+      </View>
+
+      <Text style={[s.sectionTitle, { marginTop: 10 }]}>{YAAD_DAHANI.title}</Text>
+      <Text style={s.sectionTitleEn}>{YAAD_DAHANI.titleEn}</Text>
+      <View style={s.card}>
+        <Text style={s.urdu}>{YAAD_DAHANI.poem.persian}</Text>
+        <View style={s.divider} />
+        <Text style={s.urdu}>{YAAD_DAHANI.reminder}</Text>
+        <Text style={[s.english, { marginTop: 8 }]}>{YAAD_DAHANI.poem.translation}</Text>
+        <Text style={[s.english, { marginTop: 6 }]}>{YAAD_DAHANI.reminderEn}</Text>
+      </View>
+
+      <Text style={[s.sectionTitle, { marginTop: 10 }]}>{TASAWWUR_SHEIKH.title}</Text>
+      <Text style={s.sectionTitleEn}>{TASAWWUR_SHEIKH.titleEn}</Text>
+      <View style={s.card}>
+        <Text style={s.urdu}>{TASAWWUR_SHEIKH.description}</Text>
+        <View style={s.divider} />
+        <Text style={s.english}>{TASAWWUR_SHEIKH.english}</Text>
+      </View>
+
+      <Text style={[s.sectionTitle, { marginTop: 10 }]}>{MUNAJAT.title}</Text>
+      <Text style={s.sectionTitleEn}>{MUNAJAT.titleEn}</Text>
+      <View style={s.card}>
+        {MUNAJAT.verses.map((verse, i) => (
+          <View
+            key={i}
+            style={[
+              s.verseRow,
+              i === MUNAJAT.verses.length - 1 && { borderBottomWidth: 0, marginBottom: 0, paddingBottom: 0 },
+            ]}
+          >
+            <Text style={s.verseUrdu}>{verse.urdu}</Text>
+            <Text style={s.verseEn}>{verse.english}</Text>
+          </View>
+        ))}
+      </View>
+    </ScrollView>
+  );
+
+  const renderUrs = () => (
+    <ScrollView contentContainerStyle={s.inner}>
+      <Text style={s.sectionTitle}>عرس مبارک</Text>
+      <Text style={s.sectionTitleEn}>Annual Urs Dates — Dates of Remembrance</Text>
+      <View style={s.infoBox}>
+        <Text style={s.infoText}>
+          These are the annual Urs (death anniversaries) of the Mashaikh of the Silsila. Recite Fatiha and send Darood on these blessed days.
+        </Text>
+      </View>
+      {URS_DATES.map((urs, i) => (
+        <View key={i} style={s.ursCard}>
+          <View style={s.ursMonth}>
+            <Text style={s.ursMonthText}>{urs.date.split(' ').slice(0, 2).join('\n')}</Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={s.ursName}>{urs.name}</Text>
+            <Text style={s.ursDate}>{urs.date}</Text>
+          </View>
+        </View>
+      ))}
     </ScrollView>
   );
 
@@ -536,9 +755,11 @@ export default function ShajraScreen() {
     switch (activeTab) {
       case 'silsila': return renderSilsila();
       case 'fatiha': return renderFatiha();
+      case 'zikr': return renderZikr();
+      case 'wazaif': return renderWazaif();
+      case 'guidance': return renderGuidance();
       case 'poem': return renderPoem();
       case 'urs': return renderUrs();
-      case 'method': return renderMethod();
     }
   };
 

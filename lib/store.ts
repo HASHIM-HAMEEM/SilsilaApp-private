@@ -19,9 +19,26 @@ import type {
   ProgramEvent,
   ContactDetails,
 } from '@/types';
-import { signInWithEmail, signUpWithEmail, signOut as fbSignOut, onAuthStateChange } from './firebase-auth';
+import {
+  signInWithEmail,
+  signUpWithEmail,
+  signOut as fbSignOut,
+  onAuthStateChange,
+  saveUserProfile,
+} from './firebase-auth';
 import * as FS from './firestore';
 import { SEED_PROFILE, SEED_PDFS, SEED_EVENTS, SEED_CONTACT } from './seed-data';
+
+const ONBOARDING_STORAGE_KEY = 'silsila.onboarding_seen';
+const LEGACY_ONBOARDING_STORAGE_KEY = 'pp_onboarded';
+
+let authStateUnsubscribe: (() => void) | null = null;
+let userDocUnsubscribe: (() => void) | null = null;
+
+function stopUserSubscription() {
+  userDocUnsubscribe?.();
+  userDocUnsubscribe = null;
+}
 
 // ─── Auth Store ───────────────────────────────────────────────────────────────
 
@@ -33,11 +50,12 @@ interface AuthState {
   signIn: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   signUp: (data: { fullName: string; email: string; phone: string; password: string }) => Promise<{ success: boolean; error?: string }>;
   signOut: () => Promise<void>;
+  updateCurrentUser: (data: { fullName: string; phone?: string }) => Promise<{ success: boolean; error?: string }>;
   setHasSeenOnboarding: () => Promise<void>;
   loadSession: () => Promise<void>;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   isLoading: true,
   isAuthenticated: false,
@@ -46,13 +64,39 @@ export const useAuthStore = create<AuthState>((set) => ({
   loadSession: async () => {
     // Check onboarding flag from AsyncStorage
     try {
-      const onboarded = await AsyncStorage.getItem('pp_onboarded');
-      if (onboarded === 'true') set({ hasSeenOnboarding: true });
+      const [onboarded, legacyOnboarded] = await Promise.all([
+        AsyncStorage.getItem(ONBOARDING_STORAGE_KEY),
+        AsyncStorage.getItem(LEGACY_ONBOARDING_STORAGE_KEY),
+      ]);
+      const hasSeenOnboarding = onboarded === 'true' || legacyOnboarded === 'true';
+
+      if (hasSeenOnboarding) {
+        if (legacyOnboarded === 'true' && onboarded !== 'true') {
+          await AsyncStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
+        }
+        set({ hasSeenOnboarding: true });
+      }
     } catch { /* ignore */ }
 
+    if (authStateUnsubscribe) {
+      return;
+    }
+
     // Subscribe to Firebase auth state — this handles session persistence automatically
-    onAuthStateChange((user, loading) => {
-      set({ user, isLoading: loading, isAuthenticated: !!user });
+    authStateUnsubscribe = onAuthStateChange((user, loading) => {
+      stopUserSubscription();
+
+      if (!user) {
+        set({ user: null, isLoading: loading, isAuthenticated: false });
+        return;
+      }
+
+      set({ user, isLoading: loading, isAuthenticated: true });
+      userDocUnsubscribe = FS.subscribeToUser(user.id, (freshUser) => {
+        if (freshUser) {
+          set({ user: freshUser, isAuthenticated: true });
+        }
+      });
     });
   },
 
@@ -74,11 +118,40 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   signOut: async () => {
     await fbSignOut();
+    stopUserSubscription();
     set({ user: null, isAuthenticated: false });
   },
 
+  updateCurrentUser: async (data) => {
+    const currentUser = get().user;
+    if (!currentUser) {
+      return { success: false, error: 'No authenticated user found.' };
+    }
+
+    const nextUser: User = {
+      ...currentUser,
+      fullName: data.fullName.trim(),
+      phone: data.phone?.trim() || undefined,
+      updatedAt: new Date().toISOString(),
+    };
+
+    try {
+      const savedUser = await saveUserProfile(nextUser);
+      set({ user: savedUser, isAuthenticated: true });
+      return { success: true };
+    } catch (error) {
+      return {
+        success: false,
+        error: error instanceof Error ? error.message : 'Failed to update your profile.',
+      };
+    }
+  },
+
   setHasSeenOnboarding: async () => {
-    await AsyncStorage.setItem('pp_onboarded', 'true');
+    await AsyncStorage.multiSet([
+      [ONBOARDING_STORAGE_KEY, 'true'],
+      [LEGACY_ONBOARDING_STORAGE_KEY, 'true'],
+    ]);
     set({ hasSeenOnboarding: true });
   },
 }));
@@ -95,7 +168,7 @@ interface AppDataState {
   notifications: AppNotification[];
   _unsubscribers: (() => void)[];
   // Lifecycle
-  initListeners: (userId: string, isAdmin: boolean) => void;
+  initListeners: (userId?: string | null, isAdmin?: boolean) => void;
   destroyListeners: () => void;
   // Queries
   getBookingsForUser: (userId: string) => Booking[];
@@ -112,6 +185,7 @@ interface AppDataState {
   updateProfile: (data: Partial<ProfileContent>) => Promise<void>;
   updateContact: (data: Partial<ContactDetails>) => Promise<void>;
   updatePdf: (pdfId: string, data: Partial<PDFDocument>) => Promise<void>;
+  savePdfs: (items: PDFDocument[]) => Promise<void>;
   sendNotification: (data: { title: string; body: string; type: AppNotification['type'] }) => Promise<void>;
   sendNotificationToUser: (userId: string, data: { title: string; body: string; type: AppNotification['type'] }) => Promise<void>;
   createSlot: (data: Omit<AppointmentSlot, 'id' | 'createdAt' | 'updatedAt'>) => Promise<void>;
@@ -133,7 +207,7 @@ export const useAppDataStore = create<AppDataState>((set, get) => ({
   _unsubscribers: [],
 
   // ── Lifecycle ─────────────────────────────────────────────────────────────
-  initListeners: (userId: string, isAdmin: boolean) => {
+  initListeners: (userId, isAdmin = false) => {
     // Destroy any existing listeners first
     get().destroyListeners();
 
@@ -165,14 +239,18 @@ export const useAppDataStore = create<AppDataState>((set, get) => ({
     }));
 
     // Bookings — admin sees all, user sees own
-    unsubs.push(FS.subscribeToBookings(bookings => {
-      set({ bookings });
-    }, isAdmin ? undefined : userId));
+    if (userId) {
+      unsubs.push(FS.subscribeToBookings(bookings => {
+        set({ bookings });
+      }, isAdmin ? undefined : userId));
 
-    // Notifications — filtered by userId
-    unsubs.push(FS.subscribeToNotifications(userId, notifs => {
-      set({ notifications: notifs });
-    }));
+      // Notifications — filtered by userId
+      unsubs.push(FS.subscribeToNotifications(userId, notifs => {
+        set({ notifications: notifs });
+      }));
+    } else {
+      set({ bookings: [], notifications: [] });
+    }
 
     set({ _unsubscribers: unsubs });
   },
@@ -193,8 +271,6 @@ export const useAppDataStore = create<AppDataState>((set, get) => ({
   // ── User actions ──────────────────────────────────────────────────────────
   createBooking: async (data) => {
     const id = await FS.createBooking(data);
-    // Mark slot as unavailable
-    await FS.updateSlot(data.slotId, { isAvailable: false });
     const booking: Booking = {
       ...data,
       id,
@@ -252,6 +328,10 @@ export const useAppDataStore = create<AppDataState>((set, get) => ({
       p.id === pdfId ? { ...p, ...data, updatedAt: new Date().toISOString() } : p
     );
     await FS.setPdfs(pdfs);
+  },
+
+  savePdfs: async (items) => {
+    await FS.setPdfs(items);
   },
 
   sendNotification: async ({ title, body, type }) => {

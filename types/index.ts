@@ -44,7 +44,7 @@ export interface PDFDocument {
   storagePath?: string;
   fileSize?: number; // bytes
   updatedAt: string;
-  order: 1 | 2;
+  order: number;
 }
 
 // ─── Program Events ───────────────────────────────────────────────────────────
@@ -63,6 +63,7 @@ export interface ProgramEvent {
   speaker?: string;
   status: EventStatus;
   category: EventCategory;
+  categoryLabel?: string;
   imageUrl?: string;
   createdAt: string;
   updatedAt: string;

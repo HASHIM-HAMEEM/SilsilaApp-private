@@ -124,7 +124,7 @@ export default function BookScreen() {
     if (!selectedSlot || !user) return;
     setLoading(true);
     try {
-      createBooking({
+      await createBooking({
         userId: user.id,
         slotId: selectedSlot.id,
         fullName: fullName.trim(),
@@ -134,8 +134,9 @@ export default function BookScreen() {
         status: 'pending',
       });
       setStep('success');
-    } catch {
-      showToast('Something went wrong. Please try again.', 'error');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Something went wrong. Please try again.';
+      showToast(message, 'error');
     } finally {
       setLoading(false);
     }
@@ -192,7 +193,7 @@ export default function BookScreen() {
           </View>
           <Text style={[styles.successTitle, { color: colors.foreground, fontSize: fs(22) }]}>Jazakallah Khair</Text>
           <Text style={[styles.successDesc, { color: colors.muted, fontSize: fs(15), lineHeight: fs(22) }]}>
-            Your Mulaqat request has been submitted and is awaiting the Sheikh's approval. You will be notified once it is reviewed.
+            Your Mulaqat request has been submitted and is awaiting the Sheikh&apos;s approval. You will be notified once it is reviewed.
           </Text>
           {selectedSlot && (
             <View style={[styles.successCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -285,6 +286,12 @@ export default function BookScreen() {
                   const disabled = isPast || (isWeekend && !BOOKING_CONFIG.weekendsEnabled) || !hasSlots;
                   const isSelected = date === selectedDate;
                   const isToday = date === today;
+                  const labelColor = disabled
+                    ? isSelected ? colors.background : colors.muted
+                    : isSelected ? colors.background : colors.muted;
+                  const numberColor = disabled
+                    ? isSelected ? colors.background : colors.foreground
+                    : isSelected ? colors.background : colors.foreground;
                   return (
                     <Pressable
                       key={date}
@@ -296,22 +303,27 @@ export default function BookScreen() {
                           backgroundColor: isSelected ? colors.foreground : colors.surface,
                           borderColor: isSelected ? colors.foreground : isToday ? colors.foreground : colors.border,
                         },
-                        disabled && styles.dayBtnDisabled,
+                        disabled && [styles.dayBtnDisabled, { backgroundColor: colors.surface2 }],
                         pressed && !disabled && { opacity: 0.7 },
                       ]}
                     >
                       <Text style={[
                         styles.dayBtnLabel,
-                        { color: disabled ? colors.border : isSelected ? colors.background : colors.muted },
+                        { color: labelColor },
                       ]}>
                         {DAY_ABBR[day.day()]}
                       </Text>
                       <Text style={[
                         styles.dayBtnNum,
-                        { color: disabled ? colors.border : isSelected ? colors.background : colors.foreground },
+                        { color: numberColor },
                       ]}>
                         {day.date()}
                       </Text>
+                      {disabled && !hasSlots && (
+                        <Text style={[styles.dayBtnMeta, { color: isSelected ? colors.background : colors.muted }]}>
+                          Full
+                        </Text>
+                      )}
                       {hasSlots && !disabled && (
                         <View style={[
                           styles.slotDot,
@@ -521,9 +533,10 @@ const styles = StyleSheet.create({
     flex: 1, alignItems: 'center', paddingVertical: 10,
     borderRadius: 8, borderWidth: 1, gap: 3,
   },
-  dayBtnDisabled: { opacity: 0.3 },
+  dayBtnDisabled: { opacity: 0.72 },
   dayBtnLabel: { fontSize: 10, fontWeight: '600', letterSpacing: 0.3 },
   dayBtnNum: { fontSize: 15, fontWeight: '700' },
+  dayBtnMeta: { fontSize: 9, fontWeight: '600', letterSpacing: 0.2 },
   slotDot: { width: 4, height: 4, borderRadius: 2 },
 
   // Slots card — Notion-style list

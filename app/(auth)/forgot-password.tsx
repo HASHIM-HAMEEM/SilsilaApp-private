@@ -120,7 +120,7 @@ export default function ForgotPasswordScreen() {
               <Text style={[styles.successDesc, { color: colors.muted, fontSize: fs(15) }]}>
                 If an account exists for{'\n'}
                 <Text style={{ color: colors.foreground, fontWeight: '600' }}>{email}</Text>
-                {'\n'}you'll receive a reset link shortly.
+                {'\n'}you&apos;ll receive a reset link shortly.
               </Text>
               <Pressable
                 onPress={() => router.back()}
@@ -141,7 +141,7 @@ export default function ForgotPasswordScreen() {
                   Reset Password
                 </Text>
                 <Text style={[styles.subtitle, { color: colors.muted, fontSize: fs(15) }]}>
-                  Enter your email and we'll send you a reset link
+                  Enter your email and we&apos;ll send you a reset link
                 </Text>
               </Animated.View>
 

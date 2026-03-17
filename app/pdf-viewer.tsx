@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, Pressable, ActivityIndicator, StyleSheet, Platform, Linking } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { WebView } from 'react-native-webview';
 import { ScreenContainer } from '@/components/screen-container';
 import { PageHeader } from '@/components/ui/page-header';
@@ -9,21 +9,85 @@ import { Button } from '@/components/ui/button';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { useColors } from '@/hooks/use-colors';
 import { useAppDataStore } from '@/lib/store';
+import { SHAJRA_TEXT_PDF_ID } from '@/lib/shajra-documents';
+import { getBundledPdfs, resolvePdfUrl } from '@/lib/bundled-pdfs';
 
 export default function PDFViewerScreen() {
+  const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const colors = useColors();
   const { pdfs } = useAppDataStore();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [resolvedUrl, setResolvedUrl] = useState('');
 
-  const pdf = pdfs.find(p => p.id === id);
+  const pdf = getBundledPdfs(pdfs).find(p => p.id === id);
+  const fileUrl = pdf?.fileUrl?.trim() ?? '';
+  const hasTextVersion = pdf?.id === SHAJRA_TEXT_PDF_ID;
+
+  useEffect(() => {
+    let cancelled = false;
+
+    if (!fileUrl) {
+      setResolvedUrl('');
+      setLoading(false);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    setLoading(true);
+    setError(false);
+    resolvePdfUrl(fileUrl)
+      .then((url) => {
+        if (cancelled) return;
+        setResolvedUrl(url);
+        if (!url) {
+          setLoading(false);
+          setError(true);
+        }
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setResolvedUrl('');
+        setLoading(false);
+        setError(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [fileUrl]);
 
   if (!pdf) {
     return (
       <ScreenContainer>
         <PageHeader title="Document" showBack />
         <EmptyState icon="doc.fill" title="Document not found" description="This document is no longer available." />
+      </ScreenContainer>
+    );
+  }
+
+  if (!fileUrl || (!resolvedUrl && !loading)) {
+    return (
+      <ScreenContainer>
+        <PageHeader title={pdf.title} showBack />
+        <EmptyState
+          icon="doc.fill"
+          title="Document unavailable"
+          description="This document has not been uploaded yet. Please check back later."
+        />
+      </ScreenContainer>
+    );
+  }
+
+  if (loading && !resolvedUrl) {
+    return (
+      <ScreenContainer>
+        <PageHeader title={pdf.title} showBack />
+        <View style={styles.errorContainer}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
       </ScreenContainer>
     );
   }
@@ -42,9 +106,16 @@ export default function PDFViewerScreen() {
             <Text style={[styles.webDesc, { color: colors.muted }]}>{pdf.description}</Text>
             <Button
               label="Open PDF"
-              onPress={() => Linking.openURL(pdf.fileUrl)}
+              onPress={() => Linking.openURL(resolvedUrl)}
               icon={<IconSymbol name="arrow.up.right" size={16} color="#FFF" />}
             />
+            {hasTextVersion && (
+              <Button
+                label="Read Text Version"
+                onPress={() => router.push('/shajra' as any)}
+                variant="secondary"
+              />
+            )}
           </View>
         </View>
       </ScreenContainer>
@@ -52,7 +123,7 @@ export default function PDFViewerScreen() {
   }
 
   // On native, use WebView with Google Docs viewer
-  const viewerUrl = `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(pdf.fileUrl)}`;
+  const viewerUrl = `https://mozilla.github.io/pdf.js/web/viewer.html?file=${encodeURIComponent(resolvedUrl)}`;
 
   return (
     <ScreenContainer edges={['top', 'left', 'right']}>
@@ -62,7 +133,7 @@ export default function PDFViewerScreen() {
           showBack
           rightElement={
             <Pressable
-              onPress={() => Linking.openURL(pdf.fileUrl)}
+              onPress={() => Linking.openURL(resolvedUrl)}
               style={({ pressed }) => [styles.shareBtn, pressed && { opacity: 0.6 }]}
             >
               <IconSymbol name="square.and.arrow.up" size={20} color={colors.primary} />
@@ -70,6 +141,15 @@ export default function PDFViewerScreen() {
           }
         />
       </View>
+
+      {hasTextVersion && (
+        <View style={[styles.textVersionBanner, { backgroundColor: colors.primaryMuted, borderColor: colors.border }]}>
+          <Text style={[styles.textVersionText, { color: colors.foreground }]}>
+            This document also has a text-based reading view inside the app.
+          </Text>
+          <Button label="Open Text Version" onPress={() => router.push('/shajra' as any)} size="sm" />
+        </View>
+      )}
 
       {loading && !error && (
         <View style={styles.loadingOverlay}>
@@ -85,7 +165,7 @@ export default function PDFViewerScreen() {
             title="Couldn't load document"
             description="There was a problem loading this PDF. You can try opening it in your browser."
             actionLabel="Open in Browser"
-            onAction={() => Linking.openURL(pdf.fileUrl)}
+            onAction={() => Linking.openURL(resolvedUrl)}
           />
         </View>
       ) : (
@@ -103,6 +183,18 @@ export default function PDFViewerScreen() {
 
 const styles = StyleSheet.create({
   header: {},
+  textVersionBanner: {
+    marginHorizontal: 16,
+    marginBottom: 12,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 14,
+    gap: 10,
+  },
+  textVersionText: {
+    fontSize: 13,
+    lineHeight: 18,
+  },
   loadingOverlay: {
     position: 'absolute',
     top: 100,

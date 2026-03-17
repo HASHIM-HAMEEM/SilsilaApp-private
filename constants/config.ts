@@ -15,8 +15,8 @@ export const BOOKING_CONFIG: BookingConfig = {
 };
 
 export const APP_CONFIG = {
-  name: 'PureProfile Booking',
-  tagline: 'Book with clarity.',
-  supportEmail: 'support@pureprofile.com',
+  name: 'Silsila',
+  tagline: 'Mulaqat, events, and documents in one place.',
+  supportEmail: 'support@silsila.app',
   version: '1.0.0',
 };
